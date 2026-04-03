@@ -3,7 +3,6 @@
   "identifier": "default",
   "description": "Capability for the main window",
   "windows": ["main"],
-
   "permissions": [
     "core:default",
     "opener:default",
@@ -14,13 +13,9 @@
     "fs:default",
     "fs:allow-read",
     "fs:allow-write",
-    {
-      "identifier": "fs:allow-write-text-file",
-      "allow": [{ "path": "$HOME/**" }]
-    },
-    {
-      "identifier": "fs:allow-read-text-file",
-      "allow": [{ "path": "$HOME/**" }]
-    }
+    "fs:scope-home",
+    "fs:scope-home-recursive",
+    "fs:allow-app-write",
+    "fs:allow-app-write-recursive"
   ]
 }

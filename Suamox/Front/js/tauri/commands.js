@@ -74,41 +74,33 @@ export async function openFile() {
 }
 
 /**
- * Convert a flat file list from Tauri readDir(recursive: true)
- * into a nested tree structure.
+ * Recursively read a directory and build a nested tree.
+ * Tauri v2 readDir({ recursive: true }) returns a flat list,
+ * so we manually recurse to build proper hierarchy.
  */
-function buildFileTree(flatList, rootPath) {
-  const treeMap = new Map();
+async function readDirRecursive(dirPath) {
+  const entries = await readDir(dirPath);
+  const result = [];
 
-  // First pass: create all nodes
-  for (const entry of flatList) {
-    // Get relative path from root
-    const relPath = entry.path ? entry.path.replace(rootPath + '/', '').replace(rootPath + '\\', '') : entry.name;
-    treeMap.set(relPath, { ...entry, children: [], relPath });
-  }
+  for (const entry of entries) {
+    const node = { ...entry };
 
-  const root = [];
-
-  // Second pass: build hierarchy
-  for (const [relPath, node] of treeMap) {
-    const parts = relPath.split(/[/\\]/);
-    if (parts.length === 1) {
-      // Top-level item
-      root.push(node);
-    } else {
-      // Find parent
-      const parentPath = parts.slice(0, -1).join('/');
-      const parent = treeMap.get(parentPath);
-      if (parent) {
-        parent.children.push(node);
-      } else {
-        // Parent not in list (shouldn't happen with recursive), add to root
-        root.push(node);
+    if (entry.isDirectory) {
+      const subPath = `${dirPath}/${entry.name}`;
+      try {
+        node.children = await readDirRecursive(subPath);
+      } catch (err) {
+        console.warn(`[CMD] Failed to read subdir ${subPath}:`, err);
+        node.children = [];
       }
+    } else {
+      node.children = [];
     }
+
+    result.push(node);
   }
 
-  return root;
+  return result;
 }
 
 export async function openDir() {
@@ -127,15 +119,12 @@ export async function openDir() {
   State.setWorkspace(dir);
 
   try {
-    const flatList = await readDir(dir, { recursive: true });
-    console.log(`[CMD] Read ${flatList.length} items from directory`);
-
-    // Build hierarchical tree from flat list
-    const tree = buildFileTree(flatList, dir);
-    console.log(`[CMD] Built tree with ${tree.length} root items`);
+    const tree = await readDirRecursive(dir);
+    console.log(`[CMD] Read tree with ${tree.length} root items`);
 
     // Sanitize tree (remove BigInt, circular refs)
     const safeTree = JSON.parse(JSON.stringify(tree));
+    console.log(`[CMD] Tree structure:`, JSON.stringify(safeTree, null, 2).substring(0, 500));
 
     // Populate state
     State.setFileTree(safeTree);
