@@ -102,11 +102,14 @@ export function setMode(mode) {
 
   // Update mode tabs UI
   updateModeTabs(mode);
+  
+  // Update topbar mode indicator
+  updateTopbarIndicator(mode);
 
   // Emit event
   State.emit('mode:changed', mode);
 
-  console.log(`[MODE] ✓ Now in ${config.label} mode`);
+  console.log(`[MODE] ✓ Now in ${mode} mode`);
 }
 
 function updateModeTabs(activeMode) {
@@ -118,6 +121,30 @@ function updateModeTabs(activeMode) {
       tab.classList.remove('active');
     }
   });
+}
+
+function updateTopbarIndicator(mode) {
+  const iconEl = document.getElementById('current-mode-icon');
+  const textEl = document.getElementById('current-mode-text');
+  
+  if (iconEl && textEl) {
+    const modeNames = {
+      'editor': 'Editor',
+      'simulation': 'Simulation',
+      'analysis': 'Analysis',
+      'debug': 'Debug',
+    };
+    
+    const modeIcons = {
+      'editor': 'mdi-file-document-edit',
+      'simulation': 'mdi-lightning-bolt',
+      'analysis': 'mdi-chart-bell-curve',
+      'debug': 'mdi-bug',
+    };
+    
+    textEl.textContent = modeNames[mode] || mode;
+    iconEl.className = `mdi ${modeIcons[mode] || 'mdi-help'}`;
+  }
 }
 
 export function initModeSwitcher() {

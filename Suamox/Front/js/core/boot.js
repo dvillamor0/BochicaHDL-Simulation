@@ -7,6 +7,9 @@ console.log("[BOOT] imported initState");
 import { initModeSwitcher, setMode, MODES } from "./mode-manager.js";
 console.log("[BOOT] imported mode manager");
 
+import { initTauriMenu } from "../tauri/menu.js";
+console.log("[BOOT] imported Tauri menu");
+
 export async function boot() {
   console.log("[BOOT] Starting Suamox frontend");
 
@@ -16,6 +19,9 @@ export async function boot() {
   console.log("[BOOT] Initializing mode switcher...");
   initModeSwitcher();
   setMode(MODES.EDITOR); // Default mode
+
+  console.log("[BOOT] Initializing Tauri menu...");
+  initTauriMenu();
 
   console.log("[BOOT] ✅ Ready!");
   console.log("[BOOT] UI rendering complete");
