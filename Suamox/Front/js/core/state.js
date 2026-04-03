@@ -1,14 +1,24 @@
 
+/**
+ * @module state
+ * @description Central application state with event-driven architecture.
+ * Manages files, workspace, and UI state.
+ */
+
 const state = {
-  files: {},          
-  activeFile: null,   
+  files: {},
+  activeFile: null,
   workspace: null,
   fileTree: [],
   listeners: {},
   currentMode: 'editor',
 };
 
-// Setter for immutable state properties
+/**
+ * Set a state property and emit a change event.
+ * @param {string} key - State property name
+ * @param {*} value - New value
+ */
 export function setState(key, value) {
   if (key in state) {
     state[key] = value;
@@ -18,16 +28,30 @@ export function setState(key, value) {
   }
 }
 
-// Getter
+/**
+ * Get a state property value.
+ * @param {string} key - State property name
+ * @returns {*} The property value
+ */
 export function getState(key) {
   return state[key];
 }
 
+/**
+ * Register an event listener.
+ * @param {string} event - Event name
+ * @param {Function} fn - Callback function
+ */
 export function on(event, fn) {
   if (!state.listeners[event]) state.listeners[event] = [];
   state.listeners[event].push(fn);
 }
 
+/**
+ * Emit an event with payload to all registered listeners.
+ * @param {string} event - Event name
+ * @param {*} payload - Event payload
+ */
 export function emit(event, payload) {
   const listeners = state.listeners[event] || [];
   console.log(`[STATE] emit('${event}') - ${listeners.length} listeners`);
@@ -45,6 +69,13 @@ export function emit(event, payload) {
 
 /* FILES API */
 
+/**
+ * Open a file and set it as active. Creates new entry if it doesn't exist.
+ * @param {string} path - File path or name
+ * @param {string} [content=""] - Initial file content
+ * @emits file:opened When a new file is created
+ * @emits file:activated When file becomes active
+ */
 export function openFile(path, content = "") {
   console.log(`[STATE] openFile called: path=${path}, content length=${content.length}`);
   

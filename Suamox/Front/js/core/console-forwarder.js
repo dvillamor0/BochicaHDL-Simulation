@@ -1,6 +1,5 @@
-// console-forwarder.js
-// Forwards JavaScript console logs to Tauri backend (stdout)
-// This allows seeing JS logs in the terminal where `tauri dev` runs
+// Configuration
+const FLUSH_INTERVAL_MS = 100; // Batch interval for forwarding logs to Tauri
 
 const originalConsole = {
   log: window.console.log.bind(window.console),
@@ -53,7 +52,7 @@ function flushBuffer() {
 
 function scheduleFlush() {
   if (flushTimer) clearTimeout(flushTimer);
-  flushTimer = setTimeout(flushBuffer, 100); // Batch every 100ms
+  flushTimer = setTimeout(flushBuffer, FLUSH_INTERVAL_MS);
 }
 
 function createForwarder(level) {
