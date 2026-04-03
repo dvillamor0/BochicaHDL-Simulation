@@ -82,6 +82,26 @@ function initController() {
   });
 
   view.onTabClick(path => State.setActiveFile(path));
+  
+  view.onTabClose(path => {
+    console.log(`[EditorController] Closing tab: ${path}`);
+    view.removeTab(path);
+    
+    // If closing the active file, switch to another or create untitled
+    const active = State.getActiveFile();
+    if (active && active.path === path) {
+      // Get remaining open files
+      const tabs = document.querySelectorAll(".editor-tabs .tab");
+      if (tabs.length > 0) {
+        // Activate the first remaining tab
+        const nextPath = tabs[0].dataset.path;
+        State.setActiveFile(nextPath);
+      } else {
+        // No tabs left, create untitled
+        State.openFile("untitled.v", "");
+      }
+    }
+  });
 
   State.on("file:opened", ({ path, content }) => {
     view.addTab(path);

@@ -109,11 +109,37 @@
   font-size: 12px;
   cursor: pointer;
   color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .tabs .tab.active {
   color: var(--text);
   border-bottom: 2px solid var(--green);
+}
+
+.tabs .tab-label {
+  flex: 1;
+}
+
+.tabs .tab-close {
+  font-size: 16px;
+  line-height: 1;
+  opacity: 0;
+  cursor: pointer;
+  padding: 0 2px;
+  border-radius: 3px;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.tabs .tab:hover .tab-close {
+  opacity: 1;
+}
+
+.tabs .tab-close:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--text);
 }
 
 /* =========================================================

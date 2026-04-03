@@ -76,11 +76,33 @@ export function createEditorView() {
     const tab = document.createElement("div");
     tab.className = "tab";
     tab.dataset.path = path;
-    tab.textContent = path.split(/[/\\]/).pop();
+    
+    const name = path.split(/[/\\]/).pop();
+    const nameLabel = document.createElement("span");
+    nameLabel.className = "tab-label";
+    nameLabel.textContent = name;
+    tab.appendChild(nameLabel);
+    
+    const closeBtn = document.createElement("span");
+    closeBtn.className = "tab-close";
+    closeBtn.innerHTML = "&times;";
+    closeBtn.title = "Close tab";
+    closeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      tab.dispatchEvent(new CustomEvent("tabclose", { detail: { path } }));
+    });
+    tab.appendChild(closeBtn);
+    
     const dot = document.createElement("span");
     dot.className = "status-dot";
     tab.prepend(dot);
     tabsEl.appendChild(tab);
+  }
+
+  function removeTab(path) {
+    if (!tabsEl) return;
+    const tab = tabsEl.querySelector(`[data-path="${CSS.escape(path)}"]`);
+    if (tab) tab.remove();
   }
 
   function activateTab(path) {
@@ -100,7 +122,16 @@ export function createEditorView() {
     tabsEl.addEventListener("click", e => {
       const tab = e.target.closest(".tab");
       if (!tab) return;
+      // Don't activate if close button was clicked
+      if (e.target.closest(".tab-close")) return;
       fn(tab.dataset.path);
+    });
+  }
+
+  function onTabClose(fn) {
+    if (!tabsEl) return;
+    tabsEl.addEventListener("tabclose", e => {
+      fn(e.detail.path);
     });
   }
 
@@ -110,9 +141,11 @@ export function createEditorView() {
   return {
     renderContent,
     addTab,
+    removeTab,
     activateTab,
     onInput,
     onTabClick,
+    onTabClose,
     syncStyles,
   };
 }
