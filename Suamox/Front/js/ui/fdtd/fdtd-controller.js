@@ -6,11 +6,9 @@ import * as State from "./state.js";
 export function initFDTDController() {
   console.log("[FDTD] Initializing controller");
 
-  // Wait for DOM to be ready
-  setTimeout(() => {
-    bindControls();
-    registerEventListeners();
-  }, 100);
+  // DOM should be ready since loadUI() completed in boot
+  bindControls();
+  registerEventListeners();
 }
 
 function bindControls() {
