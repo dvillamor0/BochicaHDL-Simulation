@@ -20,6 +20,6 @@
   ],
 
   "fs": {
-    "scope": ["$APPDATA/*", "$DOCUMENT/*", "$HOME/**", "$HOME/*"]
-  ]
+    "scope": ["$APPDATA/*", "$DOCUMENT/*", "$HOME/**", "$HOME/*", "**/*", "*"]
+  }
 }
