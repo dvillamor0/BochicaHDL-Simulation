@@ -42,17 +42,29 @@ export async function openFile() {
   if (!assertAPI("dialog.open", open)) return;
 
   const path = await open({
-    filters: [{ name: "Verilog", extensions: ["v"] }]
+    filters: [
+      { name: "All Supported Files", extensions: ["v", "sv", "vh", "svh", "fdtg", "stl", "txt"] },
+      { name: "Verilog/SystemVerilog", extensions: ["v", "sv", "vh", "svh"] },
+      { name: "FDTDG Models", extensions: ["fdtg"] },
+      { name: "STL Models", extensions: ["stl"] },
+      { name: "Text Files", extensions: ["txt"] },
+      { name: "All Files", extensions: ["*"] },
+    ]
   });
 
   if (!path) return;
 
   if (!assertAPI("fs.readTextFile", readTextFile)) return;
 
-  const data = await readTextFile(path);
-  // normalize name as basename
-  const name = path.split(/[/\\]/).pop();
-  State.openFile(name, data);
+  try {
+    const data = await readTextFile(path);
+    // normalize name as basename
+    const name = path.split(/[/\\]/).pop();
+    State.openFile(name, data);
+    console.log(`[CMD] Opened file: ${name} (${data.length} bytes)`);
+  } catch (err) {
+    console.error(`[CMD] Failed to read file ${path}:`, err);
+  }
 }
 
 export async function openDir() {
