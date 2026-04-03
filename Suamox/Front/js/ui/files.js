@@ -137,8 +137,8 @@ function getFileIcon(filename) {
   return iconMap[ext] || "file";
 }
 
-async function openFileFromTree(path) {
-  console.log(`[FilesPanel] Opening file from tree: ${path}`);
+async function openFileFromTree(relativePath) {
+  console.log(`[FilesPanel] Opening file from tree: ${relativePath}`);
 
   const { readTextFile } = window.__TAURI__.fs;
   if (!readTextFile) {
@@ -146,16 +146,26 @@ async function openFileFromTree(path) {
     return;
   }
 
+  // Build absolute path from workspace
+  const workspace = State.getWorkspace();
+  if (!workspace) {
+    console.error("[FilesPanel] No workspace set");
+    return;
+  }
+
+  const absolutePath = `${workspace}/${relativePath}`;
+  console.log(`[FilesPanel] Absolute path: ${absolutePath}`);
+
   try {
-    const content = await readTextFile(path);
-    const name = path.split(/[/\\]/).pop();
+    const content = await readTextFile(absolutePath);
+    const name = relativePath.split(/[/\\]/).pop();
 
     State.openFile(name, content);
     State.setActiveFile(name);
 
     console.log(`[FilesPanel] File opened: ${name}`);
   } catch (err) {
-    console.error(`[FilesPanel] Failed to open file ${path}:`, err);
+    console.error(`[FilesPanel] Failed to open file ${absolutePath}:`, err);
   }
 }
 

@@ -15,11 +15,6 @@
 
     "fs:default",
     "fs:allow-read",
-    "fs:allow-write",
-    "fs:allow-app-write"
-  ],
-
-  "fs": {
-    "scope": ["$APPDATA/*", "$DOCUMENT/*", "$HOME/**", "$HOME/*", "**/*", "*"]
-  }
+    "fs:allow-write"
+  ]
 }
