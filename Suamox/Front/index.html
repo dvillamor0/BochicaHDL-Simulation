@@ -157,6 +157,18 @@
       });
     </script>
     
+    <!-- DEBUG: Check editor element -->
+    <script>
+      window.addEventListener('load', () => {
+        setTimeout(() => {
+          const editor = document.getElementById('editor');
+          console.log('[DEBUG CHECK] Editor exists:', !!editor);
+          if (!editor) {
+            console.log('[DEBUG CHECK] Editor component HTML:', document.querySelector('[data-component="editor"]')?.innerHTML?.substring(0, 500));
+          }
+        }, 2000);
+      });
+    </script>
     <script type="module" src="js/app.js"></script>
   </body>
 </html>
