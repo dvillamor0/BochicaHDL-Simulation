@@ -7,6 +7,7 @@ let highlightEl = null;
 let linesEl = null;
 let tabsEl = null;
 let debounceTimer = null;
+let inputCallback = null;
 
 export function createEditorView() {
   console.log("[EditorView] Initializing...");
@@ -29,6 +30,16 @@ export function createEditorView() {
 
   setupEventListeners();
   console.log("[EditorView] ✓ Initialized");
+  
+  // Return API object for editor-controller
+  return {
+    onInput: (callback) => {
+      inputCallback = callback;
+    },
+    renderContent: (code, semantic) => {
+      renderContent(code, semantic);
+    },
+  };
 }
 
 function createEditorElements() {
@@ -58,7 +69,11 @@ function setupEventListeners() {
   // Input handler with debounced highlighting
   editorEl.addEventListener('input', () => {
     const code = editorEl.value;
-    State.updateContent(code);
+    
+    // Notify controller (this triggers State.updateContent)
+    if (inputCallback) {
+      inputCallback(code);
+    }
     
     // Debounce highlighting (wait 150ms after typing stops)
     clearTimeout(debounceTimer);
