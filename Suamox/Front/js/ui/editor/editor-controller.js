@@ -2,6 +2,10 @@ import * as State from "../../core/state.js";
 import { createEditorView } from "./editor-view.js";
 import { analyzeSV } from "../../tauri/commands.js";
 
+/**
+ * Start the editor controller.
+ * Waits for DOM to be ready before initializing.
+ */
 export function startEditorController() {
   console.log("[EditorController] start called — checking DOM now");
 
@@ -27,18 +31,18 @@ export function startEditorController() {
 }
 
 function safeParseSemantic(result) {
-  // result puede ser objeto ya (si el backend devolviera JSON)
-  // o puede ser una string JSON (tu caso actual)
+  // Result may already be an object (if backend returned JSON)
+  // or it may be a JSON string (current case)
   if (!result) return null;
   try {
     if (typeof result === "string") {
       const parsed = JSON.parse(result);
-      // formas de retorno: si parsed es array of tokens -> envolver en { tokens: [...] }
+      // Normalize response: if parsed is array of tokens, wrap in { tokens: [...] }
       if (Array.isArray(parsed)) return { tokens: parsed };
       if (parsed.tokens) return parsed;
       return parsed;
     }
-    // ya es objeto
+    // Already an object
     return result;
   } catch (e) {
     console.warn("[EditorController] parse semantic failed:", e, result);
@@ -78,10 +82,14 @@ function initController() {
       if (nowActive && nowActive.path === active.path) {
         view.renderContent(nowActive.content, semantic);
       }
-    }, 220);
+    }, 220); // Debounce delay in ms - balances responsiveness vs backend load
   });
 
-  view.onTabClick(path => State.setActiveFile(path));
+  view.onTabClick(path => {
+    // Cancel pending analysis to avoid race condition
+    if (debounceTimer) clearTimeout(debounceTimer);
+    State.setActiveFile(path);
+  });
   
   view.onTabClose(path => {
     console.log(`[EditorController] Closing tab: ${path}`);
