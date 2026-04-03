@@ -1,10 +1,10 @@
 <!-- EDITOR COMPONENT -->
-
 <div class="editor-tabs">
+  <!-- Tabs will be dynamically added here -->
 </div>
 
 <div class="editor-body">
-  <pre id="lines"></pre>
-  <pre class="code-layer" id="highlight"></pre>
-  <textarea class="code-input" id="editor" spellcheck="false"></textarea>
+  <div id="line-numbers" class="line-numbers">1</div>
+  <pre id="code-highlight" class="code-layer"><code>// Verilog code will appear here...</code></pre>
+  <textarea id="code-input" class="code-input" spellcheck="false" placeholder="// Open or create a Verilog file to start editing"></textarea>
 </div>
