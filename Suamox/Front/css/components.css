@@ -265,6 +265,208 @@
 }
 
 /* =========================================================
+   MODE SWITCHER (Blender-style)
+========================================================= */
+
+.mode-switcher {
+  display: flex;
+  gap: 4px;
+  padding: 8px 12px;
+  background: rgba(10, 12, 18, 0.95);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.05);
+  user-select: none;
+}
+
+.mode-tab {
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mode-tab:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+
+.mode-tab.active {
+  background: linear-gradient(135deg, var(--red), var(--yellow));
+  color: #000;
+  box-shadow: 0 2px 8px rgba(255, 100, 100, 0.3);
+  font-weight: 700;
+}
+
+.mode-tab i {
+  font-size: 16px;
+}
+
+/* Hidden panels */
+.panel.hidden {
+  display: none !important;
+}
+
+/* =========================================================
+   SYNTAX HIGHLIGHTING (Verilog)
+========================================================= */
+
+.hl-keyword {
+  color: #ff7b72;
+  font-weight: bold;
+}
+
+.hl-builtin {
+  color: #d2a8ff;
+}
+
+.hl-string {
+  color: #a5d6ff;
+}
+
+.hl-number {
+  color: #79c0ff;
+}
+
+.hl-comment {
+  color: #8b949e;
+  font-style: italic;
+}
+
+.hl-operator {
+  color: #ff7b72;
+}
+
+.hl-punctuation {
+  color: #c9d1d9;
+}
+
+.hl-identifier {
+  color: #c9d1d9;
+}
+
+/* Current line highlight */
+.editor-body .code-layer .current-line {
+  background: rgba(255, 255, 255, 0.05);
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+/* Bracket matching */
+.hl-bracket-match {
+  background: rgba(121, 192, 255, 0.2);
+  border-bottom: 2px solid #79c0ff;
+}
+
+/* Editor layout */
+.editor-body {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: #0d1117;
+}
+
+.line-numbers {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 56px;
+  padding: 14px 8px;
+  text-align: right;
+  color: #6e7681;
+  background: transparent;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  z-index: 3;
+}
+
+.code-layer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 56px;
+  padding: 14px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre;
+  overflow: auto;
+  font-family: 'JetBrains Mono', monospace;
+  pointer-events: none;
+  color: #c9d1d9;
+  z-index: 1;
+  background: transparent;
+}
+
+.code-layer code {
+  margin: 0;
+  padding: 0;
+}
+
+.code-input {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 56px;
+  padding: 14px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre;
+  overflow: auto;
+  font-family: 'JetBrains Mono', monospace;
+  background: transparent;
+  color: transparent;
+  caret-color: #58a6ff;
+  border: none;
+  outline: none;
+  resize: none;
+  z-index: 2;
+  width: calc(100% - 56px);
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.code-input::placeholder {
+  color: rgba(201, 209, 217, 0.3);
+}
+
+/* Layout modes */
+.wm.layout-editor {
+  grid-template-columns: 220px 1fr 420px;
+  grid-template-rows: 1fr 180px;
+}
+
+.wm.layout-simulation {
+  grid-template-columns: 1fr 420px 280px;
+  grid-template-rows: 1fr 180px;
+}
+
+.wm.layout-analysis {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr 180px;
+}
+
+.wm.layout-debug {
+  grid-template-columns: 220px 1fr 420px 280px;
+  grid-template-rows: 1fr 180px;
+}
+
+/* =========================================================
    FDTD CONTROL PANEL
 ========================================================= */
 
@@ -396,5 +598,124 @@
 .probe-item .probe-data {
   font-family: monospace;
   color: rgba(255,255,255,0.7);
+}
+
+/* =========================================================
+   FDTD CONTROL CONTAINER
+========================================================= */
+
+.fdtd-control-container {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fdtd-control-container h3 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  color: var(--yellow);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.fdtd-control-container h4 {
+  margin: 8px 0 4px 0;
+  font-size: 12px;
+  color: var(--cyan);
+}
+
+.fdtd-control-container .input-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.fdtd-control-container input[type="number"] {
+  padding: 6px 8px;
+  background: rgba(20,22,30,0.8);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 12px;
+  font-family: monospace;
+  width: 100%;
+}
+
+.fdtd-control-container input[type="number"]:focus {
+  outline: none;
+  border-color: var(--yellow);
+}
+
+.fdtd-control-container .btn {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.fdtd-control-container .btn-primary {
+  background: linear-gradient(135deg, var(--red), var(--yellow));
+  color: #000;
+}
+
+.fdtd-control-container .btn-success {
+  background: linear-gradient(135deg, #0f5132, #39ff88);
+  color: #000;
+}
+
+.fdtd-control-container .btn-danger {
+  background: linear-gradient(135deg, #7f1d1d, #f87171);
+  color: #fff;
+}
+
+.fdtd-control-container .btn-secondary {
+  background: rgba(60,64,80,0.9);
+  color: var(--text);
+}
+
+.fdtd-control-container .btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.status-panel {
+  padding: 8px 12px;
+  background: rgba(20,22,30,0.6);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.status-panel #sim-status {
+  color: var(--green);
+  margin-bottom: 4px;
+}
+
+.status-panel #sim-time,
+.status-panel #sim-timestep {
+  font-family: monospace;
+  color: rgba(255,255,255,0.7);
+}
+
+.probe-list ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.probe-list li {
+  padding: 6px 8px;
+  background: rgba(20,22,30,0.6);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+  font-size: 11px;
+  font-family: monospace;
+  color: var(--cyan);
+  margin-bottom: 4px;
 }
 

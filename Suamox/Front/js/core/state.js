@@ -5,6 +5,7 @@ const state = {
   workspace: null,
   fileTree: [],
   listeners: {},
+  currentMode: 'editor', // Added for mode management
 };
 
 export function on(event, fn) {
