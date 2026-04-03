@@ -1,83 +1,121 @@
+// Tauri command handlers for file operations, editing, and simulation
+
+import * as State from "../core/state.js";
+import {
+  FILE_FILTERS,
+  UNTITLED_FILE_NAME,
+  DEFAULT_VERILOG_TEMPLATE,
+} from "../constants.js";
+import { info, error, warn } from "../logger.js";
+
+const CMD_MODULE = "CMD";
+const FDTD_MODULE = "FDTD";
+
+/* ================= TAURI API INITIALIZATION ================= */
+
 const T = window.__TAURI__;
 if (!T) {
-  console.error("TAURI API NOT FOUND");
+  error(CMD_MODULE, "Tauri API not found - running outside Tauri context?");
 }
 
-// core
+// Core Tauri APIs
 const invoke = T?.core?.invoke;
-const getCurrent = () => T?.window?.getCurrentWindow?.();
+const getCurrentWindow = () => T?.window?.getCurrentWindow?.();
 
-// plugins
+// Plugin APIs
 const fs = T?.fs;
 const dialog = T?.dialog;
 
-const open = dialog?.open;
-const save = dialog?.save;
-
+const openDialog = dialog?.open;
+const saveDialog = dialog?.save;
 const readTextFile = fs?.readTextFile;
 const writeTextFile = fs?.writeTextFile;
-const writeFile = fs?.writeFile;
 const readDir = fs?.readDir;
 
-import * as State from "../core/state.js";
+/* ================= UTILITIES ================= */
 
-/* ================= UTILS ================= */
+/**
+ * Assert that a Tauri API function is available.
+ *
+ * @param {string} name - API name for error message
+ * @param {Function} fn - API function reference
+ * @returns {boolean} True if API is available
+ */
 function assertAPI(name, fn) {
   if (!fn) {
-    console.error(`[TAURI] Missing API: ${name}`);
+    error(CMD_MODULE, `Missing Tauri API: ${name}`);
     return false;
   }
   return true;
 }
 
-/* ================= FILE ================= */
-
-export async function newFile() {
-  console.log("[CMD] newFile called");
-  console.log("[CMD] Calling State.openFile...");
-  State.openFile("untitled.v", "// TODO: new file template\n");
-  console.log("[CMD] State.openFile completed");
-  
-  // Verify file was created
-  const active = State.getActiveFile();
-  console.log("[CMD] Active file after newFile:", active);
+/**
+ * Extract basename from a file path.
+ *
+ * @param {string} path - Full file path
+ * @returns {string} Filename without directory
+ */
+function getBasename(path) {
+  return path.split(/[/\\]/).pop();
 }
 
+/**
+ * Extract relative path from workspace.
+ *
+ * @param {string} fullPath - Absolute file path
+ * @param {string} workspace - Workspace directory
+ * @returns {string} Relative path or original if not in workspace
+ */
+function getRelativePath(fullPath, workspace) {
+  if (workspace && fullPath.startsWith(workspace + "/")) {
+    return fullPath.slice(workspace.length + 1);
+  }
+  return fullPath;
+}
+
+/* ================= FILE OPERATIONS ================= */
+
+/**
+ * Create a new untitled file.
+ */
+export async function newFile() {
+  info(CMD_MODULE, "Creating new file");
+  State.openFile(UNTITLED_FILE_NAME, DEFAULT_VERILOG_TEMPLATE);
+  info(CMD_MODULE, `New file created: ${UNTITLED_FILE_NAME}`);
+}
+
+/**
+ * Open a file via dialog and load its content.
+ */
 export async function openFile() {
-  console.log("[CMD] openFile");
+  info(CMD_MODULE, "Opening file dialog");
 
-  if (!assertAPI("dialog.open", open)) return;
+  if (!assertAPI("dialog.open", openDialog)) return;
 
-  const path = await open({
-    filters: [
-      { name: "All Supported Files", extensions: ["v", "sv", "vh", "svh", "fdtg", "stl", "txt"] },
-      { name: "Verilog/SystemVerilog", extensions: ["v", "sv", "vh", "svh"] },
-      { name: "FDTDG Models", extensions: ["fdtg"] },
-      { name: "STL Models", extensions: ["stl"] },
-      { name: "Text Files", extensions: ["txt"] },
-      { name: "All Files", extensions: ["*"] },
-    ]
-  });
-
-  if (!path) return;
+  const path = await openDialog({ filters: FILE_FILTERS });
+  if (!path) {
+    info(CMD_MODULE, "File open cancelled");
+    return;
+  }
 
   if (!assertAPI("fs.readTextFile", readTextFile)) return;
 
   try {
-    const data = await readTextFile(path);
-    // normalize name as basename
-    const name = path.split(/[/\\]/).pop();
-    State.openFile(name, data);
-    console.log(`[CMD] Opened file: ${name} (${data.length} bytes)`);
+    const content = await readTextFile(path);
+    const name = getBasename(path);
+    State.openFile(name, content);
+    info(CMD_MODULE, `Opened file: ${name} (${content.length} bytes)`);
   } catch (err) {
-    console.error(`[CMD] Failed to read file ${path}:`, err);
+    error(CMD_MODULE, `Failed to read file ${path}:`, err);
   }
 }
 
 /**
- * Recursively read a directory and build a nested tree.
- * Tauri v2 readDir({ recursive: true }) returns a flat list,
- * so we manually recurse to build proper hierarchy.
+ * Recursively read a directory and build a nested tree structure.
+ * Tauri v2 readDir returns flat list, so we manually recurse.
+ *
+ * @param {string} dirPath - Directory path to read
+ * @returns {Promise<Array>} Nested tree structure
  */
 async function readDirRecursive(dirPath) {
   const entries = await readDir(dirPath);
@@ -91,7 +129,7 @@ async function readDirRecursive(dirPath) {
       try {
         node.children = await readDirRecursive(subPath);
       } catch (err) {
-        console.warn(`[CMD] Failed to read subdir ${subPath}:`, err);
+        warn(CMD_MODULE, `Failed to read subdir ${subPath}:`, err);
         node.children = [];
       }
     } else {
@@ -104,238 +142,322 @@ async function readDirRecursive(dirPath) {
   return result;
 }
 
+/**
+ * Open a directory via dialog and populate the file tree.
+ */
 export async function openDir() {
-  console.log("[CMD] openDir called");
+  info(CMD_MODULE, "Opening directory dialog");
 
-  if (!assertAPI("dialog.open", open)) return;
+  if (!assertAPI("dialog.open", openDialog)) return;
   if (!assertAPI("fs.readDir", readDir)) return;
 
-  const dir = await open({ directory: true });
+  const dir = await openDialog({ directory: true });
   if (!dir) {
-    console.log("[CMD] Directory selection cancelled");
+    info(CMD_MODULE, "Directory selection cancelled");
     return;
   }
 
-  console.log(`[CMD] Opening directory: ${dir}`);
+  info(CMD_MODULE, `Opening directory: ${dir}`);
   State.setWorkspace(dir);
 
   try {
     const tree = await readDirRecursive(dir);
-    console.log(`[CMD] Read tree with ${tree.length} root items`);
-
-    // Sanitize tree (remove BigInt, circular refs)
     const safeTree = JSON.parse(JSON.stringify(tree));
-    console.log(`[CMD] Tree structure:`, JSON.stringify(safeTree, null, 2).substring(0, 500));
 
-    // Populate state
     State.setFileTree(safeTree);
     State.emit("workspace:loaded", { dir, tree: safeTree });
 
-    console.log("[CMD] Workspace loaded successfully");
+    info(CMD_MODULE, `Workspace loaded: ${tree.length} root items`);
   } catch (err) {
-    console.error("[CMD] Failed to read directory:", err);
+    error(CMD_MODULE, "Failed to read directory:", err);
   }
 }
 
+/**
+ * Save the active file to disk.
+ * If the save path differs from the current path, renames the file.
+ */
 export async function saveFile() {
-  console.log("[CMD] saveFile");
+  info(CMD_MODULE, "Saving file");
 
-  const f = State.getActiveFile();
-  if (!f) return;
-
-  if (!assertAPI("dialog.save", save)) return;
-  if (!assertAPI("fs.writeTextFile", writeTextFile)) return;
-
-  // Use workspace as default directory
-  const workspace = State.getWorkspace();
-  const defaultPath = workspace ? `${workspace}/${f.path}` : f.path;
-
-  const result = await save({ defaultPath });
-  console.log(`[CMD] save dialog result:`, result, typeof result);
-  if (!result) return;
-
-  // Tauri v2 dialog.save returns string path or null
-  const path = typeof result === 'string' ? result : result.path;
-  console.log(`[CMD] Resolved path: ${path}`);
-  if (!path) return;
-
-  await writeTextFile(path, f.content);
-  
-  // Update file name if path changed (Save As scenario)
-  const newPath = path.replace(workspace ? `${workspace}/` : '', '');
-  if (newPath !== f.path) {
-    State.renameFile(f.path, newPath);
+  const activeFile = State.getActiveFile();
+  if (!activeFile) {
+    warn(CMD_MODULE, "No active file to save");
+    return;
   }
-  
-  console.log(`[CMD] File saved: ${path}`);
-}
 
-export async function saveFileAs() {
-  console.log("[CMD] saveFileAs");
-
-  const f = State.getActiveFile();
-  if (!f) return;
-
-  if (!assertAPI("dialog.save", save)) return;
+  if (!assertAPI("dialog.save", saveDialog)) return;
   if (!assertAPI("fs.writeTextFile", writeTextFile)) return;
 
-  const path = await save();
-  if (!path) return;
+  const workspace = State.getWorkspace();
+  const defaultPath = workspace
+    ? `${workspace}/${activeFile.path}`
+    : activeFile.path;
 
-  await writeTextFile(path, f.content);
-  console.log(`[CMD] File saved as: ${path}`);
+  const result = await saveDialog({ defaultPath });
+  if (!result) {
+    info(CMD_MODULE, "Save cancelled");
+    return;
+  }
+
+  // Tauri v2 dialog.save returns string path or object with path property
+  const path = typeof result === "string" ? result : result.path;
+  if (!path) {
+    error(CMD_MODULE, "Invalid save path");
+    return;
+  }
+
+  await writeTextFile(path, activeFile.content);
+
+  // Update file name in state if path changed (Save As scenario)
+  const newPath = getRelativePath(path, workspace);
+  if (newPath !== activeFile.path) {
+    State.renameFile(activeFile.path, newPath);
+    info(CMD_MODULE, `File renamed: ${activeFile.path} -> ${newPath}`);
+  }
+
+  info(CMD_MODULE, `File saved: ${path}`);
 }
 
-export function exit() {
-  console.log("[CMD] exit");
+/**
+ * Save the active file with a new name (Save As).
+ */
+export async function saveFileAs() {
+  info(CMD_MODULE, "Save As dialog");
 
-  const win = getCurrent();
+  const activeFile = State.getActiveFile();
+  if (!activeFile) {
+    warn(CMD_MODULE, "No active file to save");
+    return;
+  }
+
+  if (!assertAPI("dialog.save", saveDialog)) return;
+  if (!assertAPI("fs.writeTextFile", writeTextFile)) return;
+
+  const path = await saveDialog();
+  if (!path) {
+    info(CMD_MODULE, "Save As cancelled");
+    return;
+  }
+
+  await writeTextFile(path, activeFile.content);
+  info(CMD_MODULE, `File saved as: ${path}`);
+}
+
+/**
+ * Exit the application by closing the main window.
+ */
+export function exit() {
+  info(CMD_MODULE, "Exiting application");
+
+  const win = getCurrentWindow();
   if (!win) {
-    console.warn("[TAURI] getCurrentWindow not available");
+    error(CMD_MODULE, "Window API not available");
     return;
   }
 
   win.close();
 }
 
-/* ================= EDIT ================= */
+/* ================= EDIT OPERATIONS ================= */
 
+/**
+ * Open find dialog (not yet implemented).
+ */
 export function find() {
-  console.warn("TODO: implement Find dialog");
+  warn(CMD_MODULE, "Find dialog not yet implemented");
 }
 
+/**
+ * Open replace dialog (not yet implemented).
+ */
 export function replace() {
-  console.warn("TODO: implement Replace dialog");
+  warn(CMD_MODULE, "Replace dialog not yet implemented");
 }
 
+/**
+ * Analyze SystemVerilog source code and return semantic tokens.
+ *
+ * @param {string} source - SystemVerilog source code
+ * @returns {Promise<Array|null>} Semantic tokens or null on error
+ */
 export async function analyzeSV(source) {
   if (!invoke) {
-    console.warn("[EDITOR] invoke not available");
+    warn(CMD_MODULE, "Invoke API not available");
     return null;
   }
 
   try {
     const result = await invoke("sv_analyze", { source });
-    console.log("[SV_ANALYZE RESULT]", result);
     return result;
   } catch (err) {
-    console.error("[EDITOR] sv_analyze failed:", err);
+    error(CMD_MODULE, "sv_analyze failed:", err);
     return null;
   }
 }
 
-/* ================= SIMULATION ================= */
+/* ================= SIMULATION COMMANDS ================= */
 
+/**
+ * Run simulation on the active file.
+ */
 export async function runSim() {
-  console.log("[CMD] runSim");
+  info(CMD_MODULE, "Running simulation");
 
   if (!assertAPI("core.invoke", invoke)) return;
 
-  const f = State.getActiveFile();
-  if (!f) return;
+  const activeFile = State.getActiveFile();
+  if (!activeFile) {
+    warn(CMD_MODULE, "No active file to simulate");
+    return;
+  }
 
-  await invoke("run_simulation", { code: f.content });
+  await invoke("run_simulation", { code: activeFile.content });
 }
 
+/**
+ * Pause the running simulation (not yet implemented).
+ */
 export function pauseSim() {
-  console.warn("TODO: implement simulation pause");
+  warn(CMD_MODULE, "Pause simulation not yet implemented");
   if (invoke) invoke("pause_simulation");
 }
 
+/**
+ * Stop the running simulation.
+ */
 export function stopSim() {
-  console.log("[CMD] stopSim");
+  info(CMD_MODULE, "Stopping simulation");
   if (invoke) invoke("stop_simulation");
 }
 
+/**
+ * Step through simulation one timestep (not yet implemented).
+ */
 export function stepSim() {
-  console.warn("TODO: implement step simulation");
+  warn(CMD_MODULE, "Step simulation not yet implemented");
   if (invoke) invoke("step_simulation");
 }
 
 /* ================= FDTD SIMULATION ================= */
 
+/**
+ * Initialize FDTD grid with dimensions and cell size.
+ *
+ * @param {[number, number, number]} dims - Grid dimensions [nx, ny, nz]
+ * @param {[number, number, number]} cellSize - Cell size in meters [dx, dy, dz]
+ * @returns {Promise<string>} Success message
+ * @throws {Error} If initialization fails
+ */
 export async function initFDTD(dims, cellSize) {
-  console.log("[FDTD] initFDTD", { dims, cellSize });
+  info(FDTD_MODULE, "Initializing FDTD grid", { dims, cellSize });
 
   if (!assertAPI("core.invoke", invoke)) return;
 
   try {
     const result = await invoke("init_fdtd", { dims, cellSize });
-    console.log("[FDTD] Grid initialized:", result);
+    info(FDTD_MODULE, "Grid initialized:", result);
     State.emit("fdtd:grid-initialized", { dims, cellSize });
     return result;
   } catch (err) {
-    console.error("[FDTD] init_fdtd failed:", err);
+    error(FDTD_MODULE, "init_fdtd failed:", err);
     State.emit("fdtd:error", err);
     throw err;
   }
 }
 
+/**
+ * Run FDTD simulation for specified number of timesteps.
+ *
+ * @param {number} numSteps - Number of timesteps to run
+ * @returns {Promise<string>} Completion message
+ * @throws {Error} If simulation fails
+ */
 export async function runFDTDSteps(numSteps) {
-  console.log("[FDTD] runFDTDSteps", numSteps);
+  info(FDTD_MODULE, `Running ${numSteps} FDTD steps`);
 
   if (!assertAPI("core.invoke", invoke)) return;
 
   try {
     const result = await invoke("run_fdtd_steps", { numSteps });
-    console.log("[FDTD] Steps completed:", result);
+    info(FDTD_MODULE, "Steps completed:", result);
     State.emit("fdtd:steps-completed", { numSteps });
     return result;
   } catch (err) {
-    console.error("[FDTD] run_fdtd_steps failed:", err);
+    error(FDTD_MODULE, "run_fdtd_steps failed:", err);
     State.emit("fdtd:error", err);
     throw err;
   }
 }
 
+/**
+ * Get FDTD simulation results.
+ *
+ * @returns {Promise<Object>} Simulation results object
+ * @throws {Error} If fetching results fails
+ */
 export async function getSimulationResults() {
-  console.log("[FDTD] getSimulationResults");
+  info(FDTD_MODULE, "Fetching simulation results");
 
   if (!assertAPI("core.invoke", invoke)) return;
 
   try {
     const result = await invoke("get_simulation_results");
     const data = JSON.parse(result);
-    console.log("[FDTD] Results:", data);
+    info(FDTD_MODULE, "Results received");
     State.emit("fdtd:results", data);
     return data;
   } catch (err) {
-    console.error("[FDTD] get_simulation_results failed:", err);
+    error(FDTD_MODULE, "get_simulation_results failed:", err);
     State.emit("fdtd:error", err);
     throw err;
   }
 }
 
+/**
+ * Add a probe to the FDTD simulation.
+ *
+ * @param {string} name - Probe name
+ * @param {[number, number, number]} position - Probe position [x, y, z]
+ * @returns {Promise<string>} Success message
+ * @throws {Error} If adding probe fails
+ */
 export async function addProbe(name, position) {
-  console.log("[FDTD] addProbe", { name, position });
+  info(FDTD_MODULE, "Adding probe", { name, position });
 
   if (!assertAPI("core.invoke", invoke)) return;
 
   try {
     const result = await invoke("add_probe", { name, position });
-    console.log("[FDTD] Probe added:", result);
+    info(FDTD_MODULE, "Probe added:", result);
     State.emit("fdtd:probe-added", { name, position });
     return result;
   } catch (err) {
-    console.error("[FDTD] add_probe failed:", err);
+    error(FDTD_MODULE, "add_probe failed:", err);
     State.emit("fdtd:error", err);
     throw err;
   }
 }
 
+/**
+ * Select FDTD computation backend (CPU/GPU).
+ *
+ * @param {string} backend - Backend identifier ("cpu" or "gpu")
+ * @returns {Promise<string>} Success message
+ * @throws {Error} If backend selection fails
+ */
 export async function selectBackend(backend) {
-  console.log("[FDTD] selectBackend", backend);
+  info(FDTD_MODULE, `Selecting backend: ${backend}`);
 
   if (!assertAPI("core.invoke", invoke)) return;
 
   try {
-    // Need to add this command to backend first
     const result = await invoke("select_backend", { backend });
-    console.log("[FDTD] Backend selected:", result);
+    info(FDTD_MODULE, "Backend selected:", result);
     State.emit("fdtd:backend-selected", backend);
     return result;
   } catch (err) {
-    console.error("[FDTD] select_backend failed:", err);
+    error(FDTD_MODULE, "select_backend failed:", err);
     State.emit("fdtd:error", err);
     throw err;
   }
