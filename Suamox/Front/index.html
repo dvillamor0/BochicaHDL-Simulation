@@ -97,7 +97,7 @@
 
     <!-- DEBUG TOGGLE BUTTON -->
     <button id="debug-toggle" onclick="toggleDebugMode()">
-      🔍 DEBUG OFF
+      <i class="mdi mdi-bug"></i> <span id="debug-toggle-text">DEBUG OFF</span>
     </button>
 
     <!-- MAIN UI -->
@@ -133,16 +133,17 @@
         window.DEBUG_MODE = !window.DEBUG_MODE;
         const overlay = document.getElementById('debug-overlay');
         const button = document.getElementById('debug-toggle');
+        const text = document.getElementById('debug-toggle-text');
         
         if (window.DEBUG_MODE) {
           overlay.classList.add('active');
           button.classList.add('active');
-          button.textContent = '🔍 DEBUG ON';
+          text.textContent = 'DEBUG ON';
           console.log("[DEBUG] Mode enabled");
         } else {
           overlay.classList.remove('active');
           button.classList.remove('active');
-          button.textContent = '🔍 DEBUG OFF';
+          text.textContent = 'DEBUG OFF';
           console.log("[DEBUG] Mode disabled");
         }
       }

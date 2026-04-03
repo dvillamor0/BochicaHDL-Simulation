@@ -13,7 +13,7 @@ export const MODES = {
 
 const MODE_CONFIG = {
   [MODES.EDITOR]: {
-    label: '✏️ Editor',
+    label: '<i class="mdi mdi-file-document-edit"></i> Editor',
     panels: {
       'topbar': true,
       'files': true,
@@ -25,7 +25,7 @@ const MODE_CONFIG = {
     layout: 'editor',
   },
   [MODES.SIMULATION]: {
-    label: '⚡ Simulate',
+    label: '<i class="mdi mdi-lightning-bolt"></i> Simulate',
     panels: {
       'topbar': true,
       'files': false,
@@ -37,7 +37,7 @@ const MODE_CONFIG = {
     layout: 'simulation',
   },
   [MODES.ANALYSIS]: {
-    label: '📊 Analyze',
+    label: '<i class="mdi mdi-chart-bell-curve"></i> Analyze',
     panels: {
       'topbar': true,
       'files': false,
@@ -49,7 +49,7 @@ const MODE_CONFIG = {
     layout: 'analysis',
   },
   [MODES.DEBUG]: {
-    label: '🔍 Debug',
+    label: '<i class="mdi mdi-bug"></i> Debug',
     panels: {
       'topbar': true,
       'files': true,

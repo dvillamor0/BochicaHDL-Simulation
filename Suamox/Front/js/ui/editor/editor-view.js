@@ -11,9 +11,10 @@ let debounceTimer = null;
 export function createEditorView() {
   console.log("[EditorView] Initializing...");
   
-  editorEl = document.getElementById("code-input");
-  highlightEl = document.getElementById("code-highlight");
-  linesEl = document.getElementById("line-numbers");
+  // Support both old IDs (from master) and new IDs
+  editorEl = document.getElementById("editor") || document.getElementById("code-input");
+  highlightEl = document.getElementById("highlight") || document.getElementById("code-highlight");
+  linesEl = document.getElementById("lines") || document.getElementById("line-numbers");
   tabsEl = document.querySelector(".editor-tabs");
 
   if (!editorEl) {
