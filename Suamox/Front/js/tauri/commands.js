@@ -32,8 +32,14 @@ function assertAPI(name, fn) {
 /* ================= FILE ================= */
 
 export async function newFile() {
-  console.log("[CMD] newFile");
+  console.log("[CMD] newFile called");
+  console.log("[CMD] Calling State.openFile...");
   State.openFile("untitled.v", "// TODO: new file template\n");
+  console.log("[CMD] State.openFile completed");
+  
+  // Verify file was created
+  const active = State.getActiveFile();
+  console.log("[CMD] Active file after newFile:", active);
 }
 
 export async function openFile() {

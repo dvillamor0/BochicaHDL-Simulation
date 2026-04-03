@@ -235,10 +235,22 @@ function activateTab(path) {
 
 // Export renderContent for backwards compatibility
 export function renderContent(code, semantic) {
-  if (!editorEl) return;
+  console.log(`[EditorView] renderContent called, code length: ${code ? code.length : 0}`);
+  console.log(`[EditorView] editorEl exists: ${!!editorEl}`);
   
+  if (!editorEl) {
+    console.error("[EditorView] ERROR: editorEl is null!");
+    return;
+  }
+  
+  console.log(`[EditorView] Setting textarea value...`);
   editorEl.value = code;
+  console.log(`[EditorView] Textarea value set, length: ${editorEl.value.length}`);
+  
+  console.log(`[EditorView] Updating highlighting...`);
   updateHighlighting(code);
+  
+  console.log(`[EditorView] Updating line numbers...`);
   updateLineNumbers(code);
   
   // Sync scroll
@@ -246,4 +258,6 @@ export function renderContent(code, semantic) {
     highlightEl.scrollTop = editorEl.scrollTop;
     linesEl.scrollTop = editorEl.scrollTop;
   }
+  
+  console.log(`[EditorView] renderContent completed`);
 }
