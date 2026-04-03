@@ -1,0 +1,66 @@
+{
+  "name": "silicon_waveguide_1550nm",
+  "description": "Silicon-on-insulator waveguide for 1550nm operation",
+  "materials": [
+    {
+      "name": "silicon",
+      "epsilon_r": 11.68,
+      "mu_r": 1.0,
+      "sigma": 0.0,
+      "loss_tangent": 1e-6
+    },
+    {
+      "name": "silica",
+      "epsilon_r": 2.25,
+      "mu_r": 1.0,
+      "sigma": 0.0,
+      "loss_tangent": 1e-4
+    }
+  ],
+  "geometry": {
+    "type": "box",
+    "size": [10e-6, 0.5e-6, 0.22e-6],
+    "transform": {
+      "translation": [0.0, 0.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [1.0, 1.0, 1.0]
+    },
+    "material": "silicon"
+  },
+  "ports": [
+    {
+      "name": "input",
+      "port_type": "Input",
+      "position": [0, 5, 5],
+      "orientation": 0,
+      "cross_section": [10, 10],
+      "excitation": {
+        "Gaussian": {
+          "center_frequency": 193100000000000.0,
+          "bandwidth": 10000000000000.0
+        }
+      },
+      "impedance": 50.0
+    },
+    {
+      "name": "output",
+      "port_type": "Output",
+      "position": [99, 5, 5],
+      "orientation": 0,
+      "cross_section": [10, 10],
+      "excitation": null,
+      "impedance": 50.0
+    }
+  ],
+  "readout": {
+    "fields": ["E", "H"],
+    "sample_interval": 10,
+    "format": "json"
+  },
+  "simulation_params": {
+    "cell_size": [1e-8, 1e-8, 1e-8],
+    "total_time": 1e-12,
+    "courant_factor": 0.99,
+    "pml_layers": 10
+  }
+}
