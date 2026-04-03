@@ -1,19 +1,18 @@
-// Application entry point
+// app.js - Application entry point
+console.log("[APP] app.js loaded");
 
-import "./core/console-forwarder.js";
+// Initialize console forwarder FIRST
+import './core/console-forwarder.js';
+console.log("[APP] console forwarder initialized");
+
 import { boot } from "./core/boot.js";
-import { error } from "./logger.js";
 
-const APP_MODULE = "APP";
-
-error(APP_MODULE, "Application starting");
-
-boot().catch((err) => {
-  error(APP_MODULE, "Boot failed:", err);
-
-  const statusEl = document.getElementById("debug-status");
+console.log("[APP] calling boot()...");
+boot().catch(err => {
+  console.error("[APP] boot() failed:", err);
+  const statusEl = document.getElementById('debug-status');
   if (statusEl) {
-    statusEl.textContent = `Error: ${err.message}`;
-    statusEl.style.color = "#f00";
+    statusEl.textContent = '❌ Error: ' + err.message;
+    statusEl.style.color = '#f00';
   }
 });
