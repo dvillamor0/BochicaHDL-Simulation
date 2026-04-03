@@ -21,7 +21,8 @@ fn main() {
             init_fdtd,
             run_fdtd_steps,
             get_simulation_results,
-            add_probe
+            add_probe,
+            log_to_stdout
         ])
         .menu(|app| menu::build_menu(app))
         .on_menu_event(|app, event| {
@@ -117,5 +118,21 @@ fn add_probe(
     match engine.request(EngineRequest::AddProbe { name, position }) {
         EngineResponse::Ok => Ok("Probe added".to_string()),
         other => Err(format!("Unexpected response: {:?}", other)),
+    }
+}
+
+/// Forward JavaScript console logs to Tauri stdout
+#[tauri::command]
+fn log_to_stdout(level: String, message: String) {
+    let prefix = match level.as_str() {
+        "error" => "[JS ERROR]",
+        "warn" => "[JS WARN]",
+        "debug" => "[JS DEBUG]",
+        _ => "[JS]",
+    };
+    
+    match level.as_str() {
+        "error" => eprintln!("{} {}", prefix, message),
+        _ => println!("{} {}", prefix, message),
     }
 }
