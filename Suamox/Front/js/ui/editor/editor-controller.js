@@ -1,4 +1,7 @@
 import * as State from "../../core/state.js";
+
+// Configuration constants
+const DOM_READY_TIMEOUT_MS = 2000; // Timeout for DOM readiness check
 import { createEditorView } from "./editor-view.js";
 import { analyzeSV } from "../../tauri/commands.js";
 
@@ -27,7 +30,7 @@ export function startEditorController() {
     if (!document.getElementById("editor")) {
       console.warn("[EditorController] editor element still missing after 2s");
     }
-  }, 2000);
+  }, DOM_READY_TIMEOUT_MS);
 }
 
 function safeParseSemantic(result) {

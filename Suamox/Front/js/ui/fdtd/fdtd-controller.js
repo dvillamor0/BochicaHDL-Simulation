@@ -3,6 +3,11 @@
 import * as Cmd from "../tauri/commands.js";
 import * as State from "../../core/state.js";
 
+// Default simulation parameters
+const DEFAULT_GRID_SIZE = 50; // Default grid dimension (nx, ny, nz)
+const DEFAULT_TIMESTEPS = 100; // Default number of simulation steps
+const DEFAULT_PROBE_POSITION = 25; // Default probe X/Y position
+
 export function initFDTDController() {
   console.log("[FDTD] Initializing controller");
 
@@ -62,8 +67,8 @@ function registerEventListeners() {
 }
 
 async function handleInitGrid() {
-  const nx = parseInt(document.getElementById("fdtd-nx").value) || 50;
-  const ny = parseInt(document.getElementById("fdtd-ny").value) || 50;
+  const nx = parseInt(document.getElementById("fdtd-nx").value) || DEFAULT_GRID_SIZE;
+  const ny = parseInt(document.getElementById("fdtd-ny").value) || DEFAULT_GRID_SIZE;
   const nz = parseInt(document.getElementById("fdtd-nz").value) || 1;
 
   const dx = parseFloat(document.getElementById("fdtd-dx").value) || 1e-9;
@@ -80,7 +85,7 @@ async function handleInitGrid() {
 }
 
 async function handleRunFDTD() {
-  const numSteps = parseInt(document.getElementById("fdtd-steps").value) || 100;
+  const numSteps = parseInt(document.getElementById("fdtd-steps").value) || DEFAULT_TIMESTEPS;
 
   updateStatus(`Running ${numSteps} timesteps...`, "info");
 
@@ -105,8 +110,8 @@ async function handleAddProbe() {
   const name = prompt("Probe name:", `probe_${Date.now()}`);
   if (!name) return;
 
-  const x = parseInt(prompt("X position:", "25")) || 25;
-  const y = parseInt(prompt("Y position:", "25")) || 25;
+  const x = parseInt(prompt("X position:", String(DEFAULT_PROBE_POSITION))) || DEFAULT_PROBE_POSITION;
+  const y = parseInt(prompt("Y position:", String(DEFAULT_PROBE_POSITION))) || DEFAULT_PROBE_POSITION;
   const z = parseInt(prompt("Z position:", "0")) || 0;
 
   try {

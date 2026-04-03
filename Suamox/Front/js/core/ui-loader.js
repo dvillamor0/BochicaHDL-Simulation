@@ -21,7 +21,7 @@ export async function loadComponent(name) {
     
     const html = await res.text();
     console.log(`[UI] Fetched ${html.length} bytes for ${name}`);
-    console.log(`[UI] First 100 chars: ${html.substring(0, 100)}`);
+    console.log(`[UI] First 100 chars: ${html.substring(0, 100)}`); // Debug: preview loaded HTML
     
     el.innerHTML = html;
     console.log(`[UI] Injected ${name} into DOM`);

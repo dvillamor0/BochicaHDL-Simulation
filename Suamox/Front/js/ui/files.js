@@ -1,5 +1,10 @@
 import * as State from "../core/state.js";
 
+// Configuration constants
+const DOM_RETRY_INTERVAL_MS = 100; // Poll interval for DOM element detection
+const TREE_INDENT_PX = 16; // Indentation per nesting level in file tree
+const LOG_PREVIEW_LENGTH = 500; // Max characters for tree debug logging
+
 let fileTreeEl = null;
 let searchInput = null;
 
@@ -13,14 +18,14 @@ export function initFilesPanel() {
 
     if (!fileTreeEl) {
       console.warn("[FilesPanel] file-tree element not found, retrying...");
-      setTimeout(tryInit, 100);
+      setTimeout(tryInit, DOM_RETRY_INTERVAL_MS);
       return;
     }
 
     // Listen for workspace loaded
     State.on("workspace:loaded", ({ dir, tree }) => {
       console.log(`[FilesPanel] Workspace loaded: ${dir}`);
-      console.log(`[FilesPanel] Tree:`, JSON.stringify(tree, null, 2).substring(0, 500));
+      console.log(`[FilesPanel] Tree:`, JSON.stringify(tree, null, 2).substring(0, LOG_PREVIEW_LENGTH));
       renderTree(tree);
     });
 
@@ -70,7 +75,7 @@ function renderTreeItem(item, depth = 0, parentPath = "") {
   // Build full relative path
   const relPath = parentPath ? `${parentPath}/${item.name}` : item.name;
   li.dataset.path = relPath;
-  li.style.paddingLeft = `${depth * 16}px`;
+  li.style.paddingLeft = `${depth * TREE_INDENT_PX}px`;
 
   if (item.isDirectory || (item.children && item.children.length > 0)) {
     // It's a directory

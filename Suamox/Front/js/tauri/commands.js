@@ -3,6 +3,9 @@ if (!T) {
   console.error("TAURI API NOT FOUND");
 }
 
+// Configuration constants
+const LOG_PREVIEW_LENGTH = 500; // Max characters for tree debug logging
+
 // core
 const invoke = T?.core?.invoke;
 const getCurrent = () => T?.window?.getCurrentWindow?.();
@@ -125,7 +128,7 @@ export async function openDir() {
 
     // Sanitize tree (remove BigInt, circular refs)
     const safeTree = JSON.parse(JSON.stringify(tree));
-    console.log(`[CMD] Tree structure:`, JSON.stringify(safeTree, null, 2).substring(0, 500));
+    console.log(`[CMD] Tree structure:`, JSON.stringify(safeTree, null, 2).substring(0, LOG_PREVIEW_LENGTH));
 
     // Populate state
     State.setFileTree(safeTree);
