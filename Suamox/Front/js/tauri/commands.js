@@ -114,7 +114,11 @@ export async function saveFile() {
   if (!assertAPI("dialog.save", save)) return;
   if (!assertAPI("fs.writeFile", writeFile)) return;
 
-  const path = await save({ defaultPath: f.path });
+  // Use workspace as default directory
+  const workspace = State.getWorkspace();
+  const defaultPath = workspace ? `${workspace}/${f.path}` : f.path;
+
+  const path = await save({ defaultPath });
   if (!path) return;
 
   await writeFile(path, f.content);

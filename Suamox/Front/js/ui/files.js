@@ -20,6 +20,7 @@ export function initFilesPanel() {
     // Listen for workspace loaded
     State.on("workspace:loaded", ({ dir, tree }) => {
       console.log(`[FilesPanel] Workspace loaded: ${dir}`);
+      console.log(`[FilesPanel] Tree:`, JSON.stringify(tree, null, 2).substring(0, 500));
       renderTree(tree);
     });
 
