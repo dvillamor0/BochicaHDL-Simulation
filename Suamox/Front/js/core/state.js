@@ -77,6 +77,32 @@ export function updateContent(content) {
   emit("file:updated", { path: state.activeFile, content });
 }
 
+export function renameFile(oldPath, newPath) {
+  if (!state.files[oldPath]) return;
+  state.files[newPath] = state.files[oldPath];
+  state.files[newPath].path = newPath;
+  delete state.files[oldPath];
+  
+  if (state.activeFile === oldPath) {
+    state.activeFile = newPath;
+  }
+  
+  emit("file:renamed", { oldPath, newPath });
+}
+
+export function closeFile(path) {
+  if (!state.files[path]) return false;
+  
+  delete state.files[path];
+  
+  if (state.activeFile === path) {
+    state.activeFile = null;
+  }
+  
+  emit("file:closed", { path });
+  return true;
+}
+
 export function getActiveFile() {
   if (!state.activeFile) return null;
   return { path: state.activeFile, content: state.files[state.activeFile].content };

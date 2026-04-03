@@ -89,7 +89,10 @@ export function createEditorView() {
     closeBtn.title = "Close tab";
     closeBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      tab.dispatchEvent(new CustomEvent("tabclose", { detail: { path } }));
+      tab.dispatchEvent(new CustomEvent("tabclose", { 
+        detail: { path },
+        bubbles: true 
+      }));
     });
     tab.appendChild(closeBtn);
     
@@ -110,6 +113,22 @@ export function createEditorView() {
     tabsEl.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
     const el = tabsEl.querySelector(`[data-path="${CSS.escape(path)}"]`);
     if (el) el.classList.add("active");
+  }
+
+  function renameTab(oldPath, newPath) {
+    if (!tabsEl) return;
+    const tab = tabsEl.querySelector(`[data-path="${CSS.escape(oldPath)}"]`);
+    if (!tab) return;
+    
+    // Update data-path attribute
+    tab.dataset.path = newPath;
+    
+    // Update label
+    const nameLabel = tab.querySelector(".tab-label");
+    if (nameLabel) {
+      const newName = newPath.split(/[/\\]/).pop();
+      nameLabel.textContent = newName;
+    }
   }
 
   function onInput(fn) {
@@ -143,6 +162,7 @@ export function createEditorView() {
     addTab,
     removeTab,
     activateTab,
+    renameTab,
     onInput,
     onTabClick,
     onTabClose,

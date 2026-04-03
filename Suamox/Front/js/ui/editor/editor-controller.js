@@ -85,12 +85,15 @@ function initController() {
   
   view.onTabClose(path => {
     console.log(`[EditorController] Closing tab: ${path}`);
+    
+    // Close file in state
+    State.closeFile(path);
     view.removeTab(path);
     
     // If closing the active file, switch to another or create untitled
     const active = State.getActiveFile();
-    if (active && active.path === path) {
-      // Get remaining open files
+    if (!active) {
+      // Get remaining open files from tabs
       const tabs = document.querySelectorAll(".editor-tabs .tab");
       if (tabs.length > 0) {
         // Activate the first remaining tab
@@ -117,6 +120,17 @@ function initController() {
   State.on("file:updated", ({ path, content }) => {
     const active = State.getActiveFile();
     if (active && active.path === path) view.renderContent(content, semanticByFile[path] ?? null);
+  });
+
+  State.on("file:renamed", ({ oldPath, newPath }) => {
+    console.log(`[EditorController] Renamed tab: ${oldPath} -> ${newPath}`);
+    view.renameTab(oldPath, newPath);
+    
+    // Migrate semantic data
+    if (semanticByFile[oldPath]) {
+      semanticByFile[newPath] = semanticByFile[oldPath];
+      delete semanticByFile[oldPath];
+    }
   });
 
   // boot file if none (idempotent)

@@ -277,7 +277,7 @@
 }
 
 .tree-folder > .tree-node > i.mdi-folder {
-  color: var(--yellow);
+  color: var(--muted);
 }
 
 /* =========================================================

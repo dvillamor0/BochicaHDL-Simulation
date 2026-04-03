@@ -15,6 +15,7 @@ const open = dialog?.open;
 const save = dialog?.save;
 
 const readTextFile = fs?.readTextFile;
+const writeTextFile = fs?.writeTextFile;
 const writeFile = fs?.writeFile;
 const readDir = fs?.readDir;
 
@@ -143,7 +144,7 @@ export async function saveFile() {
   if (!f) return;
 
   if (!assertAPI("dialog.save", save)) return;
-  if (!assertAPI("fs.writeFile", writeFile)) return;
+  if (!assertAPI("fs.writeTextFile", writeTextFile)) return;
 
   // Use workspace as default directory
   const workspace = State.getWorkspace();
@@ -158,7 +159,14 @@ export async function saveFile() {
   console.log(`[CMD] Resolved path: ${path}`);
   if (!path) return;
 
-  await writeFile({ path, contents: f.content });
+  await writeTextFile(path, f.content);
+  
+  // Update file name if path changed (Save As scenario)
+  const newPath = path.replace(workspace ? `${workspace}/` : '', '');
+  if (newPath !== f.path) {
+    State.renameFile(f.path, newPath);
+  }
+  
   console.log(`[CMD] File saved: ${path}`);
 }
 
@@ -169,12 +177,12 @@ export async function saveFileAs() {
   if (!f) return;
 
   if (!assertAPI("dialog.save", save)) return;
-  if (!assertAPI("fs.writeFile", writeFile)) return;
+  if (!assertAPI("fs.writeTextFile", writeTextFile)) return;
 
   const path = await save();
   if (!path) return;
 
-  await writeFile({ path, contents: f.content });
+  await writeTextFile(path, f.content);
   console.log(`[CMD] File saved as: ${path}`);
 }
 

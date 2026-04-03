@@ -10,10 +10,9 @@
     "dialog:allow-open",
     "dialog:allow-save",
     "dialog:allow-message",
-    "fs:default",
-    "fs:allow-read",
-    "fs:allow-write",
-    "fs:scope-home",
+    "fs:read-all",
+    "fs:write-all",
     "fs:scope-home-recursive"
-  ]
+  ],
+  "local": true
 }
