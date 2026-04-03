@@ -116,7 +116,7 @@ function renderTreeItem(item, depth = 0, parentPath = "") {
     `;
 
     div.addEventListener("click", () => {
-      openFileFromTree(item.path || item.name);
+      openFileFromTree(relPath);
     });
 
     li.appendChild(div);
