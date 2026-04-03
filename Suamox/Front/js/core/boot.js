@@ -13,6 +13,9 @@ console.log("[BOOT] imported Tauri menu");
 import { startEditorController } from "../ui/editor/editor-controller.js";
 console.log("[BOOT] imported editor controller");
 
+import { initFilesPanel } from "../ui/files.js";
+console.log("[BOOT] imported files panel");
+
 export async function boot() {
   console.log("[BOOT] Starting Suamox frontend");
 
@@ -28,6 +31,9 @@ export async function boot() {
 
   console.log("[BOOT] Starting editor controller...");
   startEditorController();
+
+  console.log("[BOOT] Starting files panel...");
+  initFilesPanel();
 
   console.log("[BOOT] ✅ Ready!");
   console.log("[BOOT] UI rendering complete");
