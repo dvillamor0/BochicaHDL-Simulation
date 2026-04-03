@@ -167,3 +167,92 @@ export function stepSim() {
   console.warn("TODO: implement step simulation");
   if (invoke) invoke("step_simulation");
 }
+
+/* ================= FDTD SIMULATION ================= */
+
+export async function initFDTD(dims, cellSize) {
+  console.log("[FDTD] initFDTD", { dims, cellSize });
+
+  if (!assertAPI("core.invoke", invoke)) return;
+
+  try {
+    const result = await invoke("init_fdtd", { dims, cellSize });
+    console.log("[FDTD] Grid initialized:", result);
+    State.emit("fdtd:grid-initialized", { dims, cellSize });
+    return result;
+  } catch (err) {
+    console.error("[FDTD] init_fdtd failed:", err);
+    State.emit("fdtd:error", err);
+    throw err;
+  }
+}
+
+export async function runFDTDSteps(numSteps) {
+  console.log("[FDTD] runFDTDSteps", numSteps);
+
+  if (!assertAPI("core.invoke", invoke)) return;
+
+  try {
+    const result = await invoke("run_fdtd_steps", { numSteps });
+    console.log("[FDTD] Steps completed:", result);
+    State.emit("fdtd:steps-completed", { numSteps });
+    return result;
+  } catch (err) {
+    console.error("[FDTD] run_fdtd_steps failed:", err);
+    State.emit("fdtd:error", err);
+    throw err;
+  }
+}
+
+export async function getSimulationResults() {
+  console.log("[FDTD] getSimulationResults");
+
+  if (!assertAPI("core.invoke", invoke)) return;
+
+  try {
+    const result = await invoke("get_simulation_results");
+    const data = JSON.parse(result);
+    console.log("[FDTD] Results:", data);
+    State.emit("fdtd:results", data);
+    return data;
+  } catch (err) {
+    console.error("[FDTD] get_simulation_results failed:", err);
+    State.emit("fdtd:error", err);
+    throw err;
+  }
+}
+
+export async function addProbe(name, position) {
+  console.log("[FDTD] addProbe", { name, position });
+
+  if (!assertAPI("core.invoke", invoke)) return;
+
+  try {
+    const result = await invoke("add_probe", { name, position });
+    console.log("[FDTD] Probe added:", result);
+    State.emit("fdtd:probe-added", { name, position });
+    return result;
+  } catch (err) {
+    console.error("[FDTD] add_probe failed:", err);
+    State.emit("fdtd:error", err);
+    throw err;
+  }
+}
+
+export async function selectBackend(backend) {
+  console.log("[FDTD] selectBackend", backend);
+
+  if (!assertAPI("core.invoke", invoke)) return;
+
+  try {
+    // Need to add this command to backend first
+    const result = await invoke("select_backend", { backend });
+    console.log("[FDTD] Backend selected:", result);
+    State.emit("fdtd:backend-selected", backend);
+    return result;
+  } catch (err) {
+    console.error("[FDTD] select_backend failed:", err);
+    State.emit("fdtd:error", err);
+    throw err;
+  }
+}

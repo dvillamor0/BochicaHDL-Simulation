@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+  </head>
+  <body>
+    <div class="fdtd-header">
+      <i class="mdi mdi-lightning-bolt"></i> FDTD SIMULATION
+    </div>
+
+    <div class="fdtd-controls">
+      <!-- Grid Configuration -->
+      <div class="control-group">
+        <label>Grid Dimensions</label>
+        <div class="grid-inputs">
+          <input type="number" id="fdtd-nx" placeholder="Nx" value="50" min="10" max="500" />
+          <input type="number" id="fdtd-ny" placeholder="Ny" value="50" min="10" max="500" />
+          <input type="number" id="fdtd-nz" placeholder="Nz" value="1" min="1" max="500" />
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>Cell Size (meters)</label>
+        <div class="grid-inputs">
+          <input type="number" id="fdtd-dx" placeholder="dx" value="1e-9" step="1e-9" />
+          <input type="number" id="fdtd-dy" placeholder="dy" value="1e-9" step="1e-9" />
+          <input type="number" id="fdtd-dz" placeholder="dz" value="1e-9" step="1e-9" />
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="button-row">
+        <button id="fdtd-init-btn" class="btn btn-primary">
+          <i class="mdi mdi-grid"></i> Init Grid
+        </button>
+        <button id="fdtd-add-probe-btn" class="btn btn-secondary">
+          <i class="mdi mdi-chart-line"></i> Add Probe
+        </button>
+      </div>
+
+      <!-- Simulation Control -->
+      <div class="control-group">
+        <label>Timesteps</label>
+        <input type="number" id="fdtd-steps" placeholder="Steps" value="100" min="1" max="100000" />
+      </div>
+
+      <div class="button-row">
+        <button id="fdtd-run-btn" class="btn btn-success">
+          <i class="mdi mdi-play"></i> Run
+        </button>
+        <button id="fdtd-results-btn" class="btn btn-info">
+          <i class="mdi mdi-chart-bell-curve"></i> Get Results
+        </button>
+      </div>
+
+      <!-- Status -->
+      <div id="fdtd-status" class="status-bar">
+        <i class="mdi mdi-information"></i> Ready
+      </div>
+
+      <!-- Probe Measurements -->
+      <div id="fdtd-probes" class="probe-list"></div>
+    </div>
+  </body>
+</html>

@@ -11,5 +11,6 @@ export async function loadUI() {
     loadComponent("editor"),
     loadComponent("canvas"),
     loadComponent("testbench"),
+    loadComponent("fdtd-control"),
   ]);
 }

@@ -264,3 +264,137 @@
   margin: 4px 0;
 }
 
+/* =========================================================
+   FDTD CONTROL PANEL
+========================================================= */
+
+.fdtd-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(10,12,18,0.9);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--yellow);
+}
+
+.fdtd-controls {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.control-group label {
+  font-size: 11px;
+  color: rgba(255,255,255,0.6);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.grid-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.grid-inputs input {
+  padding: 6px 8px;
+  background: rgba(20,22,30,0.8);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 12px;
+  font-family: monospace;
+}
+
+.grid-inputs input:focus {
+  outline: none;
+  border-color: var(--yellow);
+}
+
+.button-row {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--red), var(--yellow));
+  color: #000;
+  font-weight: bold;
+}
+
+.btn-secondary {
+  background: rgba(60,64,80,0.9);
+  color: var(--text);
+}
+
+.btn-success {
+  background: linear-gradient(135deg, #0f5132, #39ff88);
+  color: #000;
+  font-weight: bold;
+}
+
+.btn-info {
+  background: linear-gradient(135deg, #0c4a6e, #38bdf8);
+  color: #000;
+  font-weight: bold;
+}
+
+.status-bar {
+  padding: 8px 12px;
+  background: rgba(20,22,30,0.6);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255,255,255,0.8);
+}
+
+.status-bar.error {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.status-bar.success {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.probe-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.probe-item {
+  padding: 8px;
+  background: rgba(20,22,30,0.6);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.probe-item .probe-name {
+  font-weight: bold;
+  color: var(--cyan);
+  margin-bottom: 4px;
+}
+
+.probe-item .probe-data {
+  font-family: monospace;
+  color: rgba(255,255,255,0.7);
+}
+
