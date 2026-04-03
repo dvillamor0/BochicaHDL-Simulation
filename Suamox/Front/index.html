@@ -109,7 +109,16 @@
       <aside class="panel sidebar" data-component="files"></aside>
 
       <!-- EDITOR -->
-      <section class="panel editor" data-component="editor"></section>
+      <section class="panel editor" data-component="editor">
+        <div class="editor-tabs">
+          <!-- Tabs dynamically added -->
+        </div>
+        <div class="editor-body">
+          <pre id="lines" class="line-numbers"></pre>
+          <pre id="highlight" class="code-layer"><code></code></pre>
+          <textarea id="editor" class="code-input" spellcheck="false"></textarea>
+        </div>
+      </section>
 
       <!-- CANVAS -->
       <section class="panel canvas" data-component="canvas"></section>
@@ -117,8 +126,33 @@
       <!-- FDTD CONTROL -->
       <aside class="panel fdtd-panel" data-component="fdtd-control"></aside>
 
-      <!-- TESTBENCH OUTPUT -->
-      <footer class="panel terminal" data-component="testbench"></footer>
+      <!-- SIMULATION RESULTS (Quartus-style) -->
+      <footer class="panel simulation-results" data-component="simulation-results" style="display: none;">
+        <div class="results-header">
+          <i class="mdi mdi-chart-timeline"></i> Simulation Results
+        </div>
+        <div class="results-content">
+          <div class="waveform-container">
+            <canvas id="waveform-canvas"></canvas>
+          </div>
+          <div class="state-table">
+            <table id="state-table">
+              <thead>
+                <tr><th>Signal</th><th>Value</th><th>Time</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </footer>
+
+      <!-- TERMINAL (for simulation mode) -->
+      <footer class="panel terminal" data-component="testbench" style="display: none;">
+        <div class="terminal-header">
+          <i class="mdi mdi-console"></i> Terminal
+        </div>
+        <pre id="term">$ ready...</pre>
+      </footer>
     </div>
     
     <!-- DEBUG: Basic check script -->
