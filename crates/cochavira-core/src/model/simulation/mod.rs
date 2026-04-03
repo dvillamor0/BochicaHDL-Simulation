@@ -75,7 +75,7 @@ impl FDTDGrid {
             sigma: vec![0.0; total_cells],
             dims,
             cell_size,
-            dt,
+            dt: dt.into(),
         }
     }
 

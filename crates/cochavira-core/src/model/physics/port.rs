@@ -114,7 +114,7 @@ impl Port {
                 let f0 = *center_frequency;
                 let tau = 1.0 / bandwidth;
                 let t0 = 6.0 * tau; // Peak at 6*tau
-                let envelope = (-((time - t0) / tau).powi(2)).exp() as f32;
+                let envelope = (-(((time - t0 as f64) / tau as f64).powi(2))).exp() as f32;
                 let carrier = (2.0 * std::f64::consts::PI * f0 as f64 * time).sin() as f32;
                 envelope * carrier
             }

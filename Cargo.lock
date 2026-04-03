@@ -582,6 +582,8 @@ name = "cochavira_core"
 version = "0.0.1"
 dependencies = [
  "pollster",
+ "serde",
+ "serde_json",
  "sv-parser",
  "tempfile",
  "tree-sitter",

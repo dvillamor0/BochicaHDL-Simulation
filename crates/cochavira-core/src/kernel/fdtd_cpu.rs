@@ -15,15 +15,10 @@ pub fn step_fdtd_cpu(grid: &mut FDTDGrid) {
     let dt = grid.dt;
 
     // Half-step update for H fields (from E field curls)
-    // H = H - (dt/mu) * curl(E)
     update_h_fields(grid, dt);
 
     // Full-step update for E fields (from H field curls)
-    // E = E + (dt/epsilon) * curl(H) - (sigma/epsilon) * E
     update_e_fields(grid, dt);
-
-    // Advance time
-    grid.time += dt;
 }
 
 /// Update magnetic field components (H)
