@@ -5,8 +5,23 @@ const state = {
   workspace: null,
   fileTree: [],
   listeners: {},
-  currentMode: 'editor', // Added for mode management
+  currentMode: 'editor',
 };
+
+// Setter for immutable state properties
+export function setState(key, value) {
+  if (key in state) {
+    state[key] = value;
+    emit(`state:${key}`, value);
+  } else {
+    console.warn(`[STATE] Unknown state key: ${key}`);
+  }
+}
+
+// Getter
+export function getState(key) {
+  return state[key];
+}
 
 export function on(event, fn) {
   if (!state.listeners[event]) state.listeners[event] = [];

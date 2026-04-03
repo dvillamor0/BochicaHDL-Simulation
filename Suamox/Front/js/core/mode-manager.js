@@ -76,7 +76,7 @@ export function setMode(mode) {
 
   console.log(`[MODE] Switching to ${mode}`);
   currentMode = mode;
-  State.currentMode = mode;
+  State.setState('currentMode', mode);
 
   const config = MODE_CONFIG[mode];
   
