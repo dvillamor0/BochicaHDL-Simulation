@@ -1,6 +1,23 @@
 // Logger utility with configurable log levels
+// Self-contained to avoid circular dependencies
 
-import { LOG_LEVELS, CURRENT_LOG_LEVEL } from "./constants.js";
+/**
+ * Log level enumeration.
+ * @enum {number}
+ */
+export const LOG_LEVELS = {
+  DEBUG: 0,
+  INFO: 1,
+  WARN: 2,
+  ERROR: 3,
+  NONE: 4,
+};
+
+/**
+ * Current log level. Change to LOG_LEVELS.DEBUG for verbose output.
+ * @type {number}
+ */
+const CURRENT_LOG_LEVEL = LOG_LEVELS.INFO;
 
 /**
  * Log a message with the specified level.

@@ -1,5 +1,7 @@
 // Application constants and configuration
 
+import { LOG_LEVELS } from "./logger.js";
+
 /* ================= TIMING ================= */
 
 /** Debounce delay for semantic analysis (milliseconds) */
@@ -60,15 +62,6 @@ export const FILE_FILTERS = [
 ];
 
 /* ================= LOGGING ================= */
-
-/** Log level enumeration */
-export const LOG_LEVELS = {
-  DEBUG: 0,
-  INFO: 1,
-  WARN: 2,
-  ERROR: 3,
-  NONE: 4,
-};
 
 /** Current log level (change to DEBUG for development) */
 export const CURRENT_LOG_LEVEL = LOG_LEVELS.INFO;
