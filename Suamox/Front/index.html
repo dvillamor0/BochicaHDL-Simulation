@@ -106,7 +106,14 @@
 
     <div class="wm">
       <!-- FILES -->
-      <aside class="panel sidebar" data-component="files"></aside>
+      <aside class="panel sidebar" data-component="files">
+        <div class="files-header">
+          <input id="file-search" type="text" placeholder="Buscar archivo..." />
+        </div>
+        <div id="file-tree" class="file-tree">
+          <div class="hint">Seleccione una carpeta raíz</div>
+        </div>
+      </aside>
 
       <!-- EDITOR -->
       <section class="panel editor" data-component="editor">
