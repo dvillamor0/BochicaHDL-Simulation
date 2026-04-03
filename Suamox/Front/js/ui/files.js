@@ -69,7 +69,7 @@ function renderTreeItem(item, depth = 0) {
   li.dataset.path = item.path || item.name;
   li.style.paddingLeft = `${depth * 16}px`;
 
-  if (item.children && item.children.length > 0) {
+  if (item.isDirectory || (item.children && item.children.length > 0)) {
     // It's a directory
     li.classList.add("tree-folder");
 
@@ -84,7 +84,8 @@ function renderTreeItem(item, depth = 0) {
     const ul = document.createElement("ul");
     ul.className = "tree-children";
 
-    item.children.forEach(child => {
+    const children = item.children || [];
+    children.forEach(child => {
       const childLi = renderTreeItem(child, depth + 1);
       if (childLi) ul.appendChild(childLi);
     });

@@ -73,6 +73,44 @@ export async function openFile() {
   }
 }
 
+/**
+ * Convert a flat file list from Tauri readDir(recursive: true)
+ * into a nested tree structure.
+ */
+function buildFileTree(flatList, rootPath) {
+  const treeMap = new Map();
+
+  // First pass: create all nodes
+  for (const entry of flatList) {
+    // Get relative path from root
+    const relPath = entry.path ? entry.path.replace(rootPath + '/', '').replace(rootPath + '\\', '') : entry.name;
+    treeMap.set(relPath, { ...entry, children: [], relPath });
+  }
+
+  const root = [];
+
+  // Second pass: build hierarchy
+  for (const [relPath, node] of treeMap) {
+    const parts = relPath.split(/[/\\]/);
+    if (parts.length === 1) {
+      // Top-level item
+      root.push(node);
+    } else {
+      // Find parent
+      const parentPath = parts.slice(0, -1).join('/');
+      const parent = treeMap.get(parentPath);
+      if (parent) {
+        parent.children.push(node);
+      } else {
+        // Parent not in list (shouldn't happen with recursive), add to root
+        root.push(node);
+      }
+    }
+  }
+
+  return root;
+}
+
 export async function openDir() {
   console.log("[CMD] openDir called");
 
@@ -89,8 +127,12 @@ export async function openDir() {
   State.setWorkspace(dir);
 
   try {
-    const tree = await readDir(dir, { recursive: true });
-    console.log(`[CMD] Read ${tree.length} items from directory`);
+    const flatList = await readDir(dir, { recursive: true });
+    console.log(`[CMD] Read ${flatList.length} items from directory`);
+
+    // Build hierarchical tree from flat list
+    const tree = buildFileTree(flatList, dir);
+    console.log(`[CMD] Built tree with ${tree.length} root items`);
 
     // Sanitize tree (remove BigInt, circular refs)
     const safeTree = JSON.parse(JSON.stringify(tree));
