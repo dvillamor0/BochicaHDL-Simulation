@@ -1,7 +1,7 @@
 // Application state management with event-driven architecture
 
-import { UNTITLED_FILE_NAME } from "./constants.js";
-import { debug, info, error, warn } from "./logger.js";
+import { UNTITLED_FILE_NAME } from "../constants.js";
+import { debug, info, error, warn } from "../logger.js";
 
 const STATE_MODULE = "STATE";
 
