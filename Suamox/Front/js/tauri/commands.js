@@ -74,20 +74,35 @@ export async function openFile() {
 }
 
 export async function openDir() {
-  console.log("[CMD] openDir");
+  console.log("[CMD] openDir called");
 
   if (!assertAPI("dialog.open", open)) return;
   if (!assertAPI("fs.readDir", readDir)) return;
 
   const dir = await open({ directory: true });
-  if (!dir) return;
+  if (!dir) {
+    console.log("[CMD] Directory selection cancelled");
+    return;
+  }
 
-  const tree = await readDir(dir, { recursive: true });
+  console.log(`[CMD] Opening directory: ${dir}`);
+  State.setWorkspace(dir);
 
-  // sanitize tree for UI (no BigInt / circular refs)
-  const safeTree = JSON.parse(JSON.stringify(tree));
+  try {
+    const tree = await readDir(dir, { recursive: true });
+    console.log(`[CMD] Read ${tree.length} items from directory`);
 
-  State.emit("workspace:loaded", { dir, tree: safeTree });
+    // Sanitize tree (remove BigInt, circular refs)
+    const safeTree = JSON.parse(JSON.stringify(tree));
+
+    // Populate state
+    State.setFileTree(safeTree);
+    State.emit("workspace:loaded", { dir, tree: safeTree });
+
+    console.log("[CMD] Workspace loaded successfully");
+  } catch (err) {
+    console.error("[CMD] Failed to read directory:", err);
+  }
 }
 
 export async function saveFile() {
