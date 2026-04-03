@@ -1,7 +1,7 @@
 /* FDTD Simulation Controller */
 
 import * as Cmd from "../tauri/commands.js";
-import * as State from "./state.js";
+import * as State from "../../core/state.js";
 
 export function initFDTDController() {
   console.log("[FDTD] Initializing controller");
