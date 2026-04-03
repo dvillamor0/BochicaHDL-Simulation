@@ -152,7 +152,7 @@ export async function saveFile() {
   const path = await save({ defaultPath });
   if (!path) return;
 
-  await writeFile(path, f.content);
+  await writeFile({ path, contents: f.content });
   console.log(`[CMD] File saved: ${path}`);
 }
 
@@ -168,7 +168,7 @@ export async function saveFileAs() {
   const path = await save();
   if (!path) return;
 
-  await writeFile(path, f.content);
+  await writeFile({ path, contents: f.content });
   console.log(`[CMD] File saved as: ${path}`);
 }
 

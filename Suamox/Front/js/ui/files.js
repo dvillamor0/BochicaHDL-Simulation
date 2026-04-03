@@ -63,10 +63,13 @@ function renderTree(tree) {
   fileTreeEl.appendChild(rootUl);
 }
 
-function renderTreeItem(item, depth = 0) {
+function renderTreeItem(item, depth = 0, parentPath = "") {
   const li = document.createElement("li");
   li.className = "tree-item";
-  li.dataset.path = item.path || item.name;
+  
+  // Build full relative path
+  const relPath = parentPath ? `${parentPath}/${item.name}` : item.name;
+  li.dataset.path = relPath;
   li.style.paddingLeft = `${depth * 16}px`;
 
   if (item.isDirectory || (item.children && item.children.length > 0)) {
@@ -86,7 +89,7 @@ function renderTreeItem(item, depth = 0) {
 
     const children = item.children || [];
     children.forEach(child => {
-      const childLi = renderTreeItem(child, depth + 1);
+      const childLi = renderTreeItem(child, depth + 1, relPath);
       if (childLi) ul.appendChild(childLi);
     });
 
