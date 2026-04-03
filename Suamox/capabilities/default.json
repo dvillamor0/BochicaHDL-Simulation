@@ -14,8 +14,6 @@
     "fs:allow-read",
     "fs:allow-write",
     "fs:scope-home",
-    "fs:scope-home-recursive",
-    "fs:allow-app-write",
-    "fs:allow-app-write-recursive"
+    "fs:scope-home-recursive"
   ]
 }

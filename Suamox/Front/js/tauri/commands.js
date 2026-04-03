@@ -149,7 +149,13 @@ export async function saveFile() {
   const workspace = State.getWorkspace();
   const defaultPath = workspace ? `${workspace}/${f.path}` : f.path;
 
-  const path = await save({ defaultPath });
+  const result = await save({ defaultPath });
+  console.log(`[CMD] save dialog result:`, result, typeof result);
+  if (!result) return;
+
+  // Tauri v2 dialog.save returns string path or null
+  const path = typeof result === 'string' ? result : result.path;
+  console.log(`[CMD] Resolved path: ${path}`);
   if (!path) return;
 
   await writeFile({ path, contents: f.content });
