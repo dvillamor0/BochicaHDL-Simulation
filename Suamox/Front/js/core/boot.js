@@ -10,6 +10,9 @@ console.log("[BOOT] imported mode manager");
 import { initTauriMenu } from "../tauri/menu.js";
 console.log("[BOOT] imported Tauri menu");
 
+import { startEditorController } from "../ui/editor/editor-controller.js";
+console.log("[BOOT] imported editor controller");
+
 export async function boot() {
   console.log("[BOOT] Starting Suamox frontend");
 
@@ -22,6 +25,9 @@ export async function boot() {
 
   console.log("[BOOT] Initializing Tauri menu...");
   initTauriMenu();
+
+  console.log("[BOOT] Starting editor controller...");
+  startEditorController();
 
   console.log("[BOOT] ✅ Ready!");
   console.log("[BOOT] UI rendering complete");
