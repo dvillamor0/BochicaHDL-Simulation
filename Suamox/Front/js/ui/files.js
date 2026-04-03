@@ -6,33 +6,39 @@ let searchInput = null;
 export function initFilesPanel() {
   console.log("[FilesPanel] Initializing...");
 
-  fileTreeEl = document.getElementById("file-tree");
-  searchInput = document.getElementById("file-search");
+  // Wait for DOM to be ready (components loaded via fetch)
+  const tryInit = () => {
+    fileTreeEl = document.getElementById("file-tree");
+    searchInput = document.getElementById("file-search");
 
-  if (!fileTreeEl) {
-    console.error("[FilesPanel] file-tree element not found!");
-    return;
-  }
+    if (!fileTreeEl) {
+      console.warn("[FilesPanel] file-tree element not found, retrying...");
+      setTimeout(tryInit, 100);
+      return;
+    }
 
-  // Listen for workspace loaded
-  State.on("workspace:loaded", ({ dir, tree }) => {
-    console.log(`[FilesPanel] Workspace loaded: ${dir}`);
-    renderTree(tree);
-  });
-
-  // Listen for state changes
-  State.on("file:activated", ({ path }) => {
-    highlightFileInTree(path);
-  });
-
-  // Search functionality
-  if (searchInput) {
-    searchInput.addEventListener("input", (e) => {
-      filterTree(e.target.value);
+    // Listen for workspace loaded
+    State.on("workspace:loaded", ({ dir, tree }) => {
+      console.log(`[FilesPanel] Workspace loaded: ${dir}`);
+      renderTree(tree);
     });
-  }
 
-  console.log("[FilesPanel] ✓ Initialized");
+    // Listen for state changes
+    State.on("file:activated", ({ path }) => {
+      highlightFileInTree(path);
+    });
+
+    // Search functionality
+    if (searchInput) {
+      searchInput.addEventListener("input", (e) => {
+        filterTree(e.target.value);
+      });
+    }
+
+    console.log("[FilesPanel] ✓ Initialized");
+  };
+
+  tryInit();
 }
 
 function renderTree(tree) {
