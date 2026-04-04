@@ -1,7 +1,14 @@
 import * as State from "../../core/state.js";
+
+// Configuration constants
+const DOM_READY_TIMEOUT_MS = 2000; // Timeout for DOM readiness check
 import { createEditorView } from "./editor-view.js";
 import { analyzeSV } from "../../tauri/commands.js";
 
+/**
+ * Start the editor controller.
+ * Waits for DOM to be ready before initializing.
+ */
 export function startEditorController() {
   console.log("[EditorController] start called — checking DOM now");
 
@@ -23,22 +30,22 @@ export function startEditorController() {
     if (!document.getElementById("editor")) {
       console.warn("[EditorController] editor element still missing after 2s");
     }
-  }, 2000);
+  }, DOM_READY_TIMEOUT_MS);
 }
 
 function safeParseSemantic(result) {
-  // result puede ser objeto ya (si el backend devolviera JSON)
-  // o puede ser una string JSON (tu caso actual)
+  // Result may already be an object (if backend returned JSON)
+  // or it may be a JSON string (current case)
   if (!result) return null;
   try {
     if (typeof result === "string") {
       const parsed = JSON.parse(result);
-      // formas de retorno: si parsed es array of tokens -> envolver en { tokens: [...] }
+      // Normalize response: if parsed is array of tokens, wrap in { tokens: [...] }
       if (Array.isArray(parsed)) return { tokens: parsed };
       if (parsed.tokens) return parsed;
       return parsed;
     }
-    // ya es objeto
+    // Already an object
     return result;
   } catch (e) {
     console.warn("[EditorController] parse semantic failed:", e, result);
@@ -78,10 +85,37 @@ function initController() {
       if (nowActive && nowActive.path === active.path) {
         view.renderContent(nowActive.content, semantic);
       }
-    }, 220);
+    }, 220); // Debounce delay in ms - balances responsiveness vs backend load
   });
 
-  view.onTabClick(path => State.setActiveFile(path));
+  view.onTabClick(path => {
+    // Cancel pending analysis to avoid race condition
+    if (debounceTimer) clearTimeout(debounceTimer);
+    State.setActiveFile(path);
+  });
+  
+  view.onTabClose(path => {
+    console.log(`[EditorController] Closing tab: ${path}`);
+    
+    // Close file in state
+    State.closeFile(path);
+    view.removeTab(path);
+    
+    // If closing the active file, switch to another or create untitled
+    const active = State.getActiveFile();
+    if (!active) {
+      // Get remaining open files from tabs
+      const tabs = document.querySelectorAll(".editor-tabs .tab");
+      if (tabs.length > 0) {
+        // Activate the first remaining tab
+        const nextPath = tabs[0].dataset.path;
+        State.setActiveFile(nextPath);
+      } else {
+        // No tabs left, create untitled
+        State.openFile("untitled.v", "");
+      }
+    }
+  });
 
   State.on("file:opened", ({ path, content }) => {
     view.addTab(path);
@@ -97,6 +131,17 @@ function initController() {
   State.on("file:updated", ({ path, content }) => {
     const active = State.getActiveFile();
     if (active && active.path === path) view.renderContent(content, semanticByFile[path] ?? null);
+  });
+
+  State.on("file:renamed", ({ oldPath, newPath }) => {
+    console.log(`[EditorController] Renamed tab: ${oldPath} -> ${newPath}`);
+    view.renameTab(oldPath, newPath);
+    
+    // Migrate semantic data
+    if (semanticByFile[oldPath]) {
+      semanticByFile[newPath] = semanticByFile[oldPath];
+      delete semanticByFile[oldPath];
+    }
   });
 
   // boot file if none (idempotent)

@@ -3,5 +3,6 @@ pub(crate) mod gpu;
 
 pub(crate) enum Backend {
     Gpu(gpu::backend::GpuBackend),
-    //TODO Cpu(cpu::backend::CpuBackend),
+    Cpu,
+    //TODO CpuBackend(cpu::backend::CpuBackend),
 }

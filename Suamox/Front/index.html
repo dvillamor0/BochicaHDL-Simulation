@@ -13,24 +13,191 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@mdi/font/css/materialdesignicons.min.css"
     />
+    
+    <!-- DEBUG MODE TOGGLE STYLES -->
+    <style>
+      /* Debug overlay - hidden by default */
+      #debug-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 10000;
+        padding: 15px 20px;
+        background: rgba(26, 26, 46, 0.95);
+        color: #0f0;
+        font-family: 'JetBrains Mono', monospace;
+        border-bottom: 3px solid #0f0;
+        box-shadow: 0 4px 20px rgba(0, 255, 0, 0.3);
+        backdrop-filter: blur(10px);
+      }
+      
+      #debug-overlay.active {
+        display: block;
+      }
+      
+      #debug-overlay h2 {
+        margin: 0 0 10px 0;
+        font-size: 16px;
+        color: #0f0;
+      }
+      
+      #debug-overlay p {
+        margin: 5px 0;
+        font-size: 13px;
+      }
+      
+      /* Debug toggle button */
+      #debug-toggle {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        padding: 10px 20px;
+        background: rgba(15, 23, 42, 0.9);
+        color: #0f0;
+        border: 2px solid #0f0;
+        border-radius: 8px;
+        cursor: pointer;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        font-weight: bold;
+        z-index: 10001;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 12px rgba(0, 255, 0, 0.2);
+      }
+      
+      #debug-toggle:hover {
+        background: rgba(0, 255, 0, 0.1);
+        box-shadow: 0 4px 16px rgba(0, 255, 0, 0.4);
+        transform: translateY(-2px);
+      }
+      
+      #debug-toggle.active {
+        background: rgba(0, 255, 0, 0.2);
+        box-shadow: 0 0 20px rgba(0, 255, 0, 0.6);
+      }
+      
+      /* Main UI - always visible */
+      body {
+        margin: 0;
+      }
+    </style>
   </head>
   <body>
+    <!-- DEBUG OVERLAY (toggleable) -->
+    <div id="debug-overlay">
+      <h2>🔍 DEBUG MODE</h2>
+      <p><strong>Status:</strong> <span id="debug-status">Initializing...</span></p>
+      <p><strong>Console:</strong> Check DevTools (F12) for detailed logs</p>
+      <p style="margin-top: 10px; font-size: 11px; color: #0a0;">
+        Press <kbd style="background: #0a0; color: #000; padding: 2px 6px; border-radius: 3px;">Ctrl+D</kbd> or click button to toggle
+      </p>
+    </div>
+
+    <!-- DEBUG TOGGLE BUTTON -->
+    <button id="debug-toggle" onclick="toggleDebugMode()">
+      <i class="mdi mdi-bug"></i> <span id="debug-toggle-text">DEBUG OFF</span>
+    </button>
+
+    <!-- MAIN UI -->
     <!-- TOP BAR -->
     <div data-component="topbar"></div>
 
     <div class="wm">
       <!-- FILES -->
-      <aside class="panel sidebar" data-component="files"></aside>
+      <aside class="panel sidebar" data-component="files">
+        <div class="files-header">
+          <input id="file-search" type="text" placeholder="Buscar archivo..." />
+        </div>
+        <div id="file-tree" class="file-tree">
+          <div class="hint">Seleccione una carpeta raíz</div>
+        </div>
+      </aside>
 
       <!-- EDITOR -->
-      <section class="panel editor" data-component="editor"></section>
+      <section class="panel editor" data-component="editor">
+        <div class="editor-tabs">
+          <!-- Tabs dynamically added -->
+        </div>
+        <div class="editor-body">
+          <pre id="lines" class="line-numbers"></pre>
+          <pre id="highlight" class="code-layer"><code></code></pre>
+          <textarea id="editor" class="code-input" spellcheck="false"></textarea>
+        </div>
+      </section>
 
       <!-- CANVAS -->
       <section class="panel canvas" data-component="canvas"></section>
 
-      <!-- TESTBENCH OUTPUT -->
-      <footer class="panel terminal" data-component="testbench"></footer>
+      <!-- FDTD CONTROL -->
+      <aside class="panel fdtd-panel" data-component="fdtd-control"></aside>
+
+      <!-- SIMULATION RESULTS (Quartus-style) -->
+      <footer class="panel simulation-results" data-component="simulation-results" style="display: none;">
+        <div class="results-header">
+          <i class="mdi mdi-chart-timeline"></i> Simulation Results
+        </div>
+        <div class="results-content">
+          <div class="waveform-container">
+            <canvas id="waveform-canvas"></canvas>
+          </div>
+          <div class="state-table">
+            <table id="state-table">
+              <thead>
+                <tr><th>Signal</th><th>Value</th><th>Time</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </footer>
+
+      <!-- TERMINAL (for simulation mode) -->
+      <footer class="panel terminal" data-component="testbench" style="display: none;">
+        <div class="terminal-header">
+          <i class="mdi mdi-console"></i> Terminal
+        </div>
+        <pre id="term">$ ready...</pre>
+      </footer>
     </div>
+    
+    <!-- DEBUG: Basic check script -->
+    <script>
+      console.log("[HTML] Suamox IDE loading...");
+      console.log("[HTML] User Agent:", navigator.userAgent);
+      
+      // Debug mode state
+      window.DEBUG_MODE = false;
+      
+      function toggleDebugMode() {
+        window.DEBUG_MODE = !window.DEBUG_MODE;
+        const overlay = document.getElementById('debug-overlay');
+        const button = document.getElementById('debug-toggle');
+        const text = document.getElementById('debug-toggle-text');
+        
+        if (window.DEBUG_MODE) {
+          overlay.classList.add('active');
+          button.classList.add('active');
+          text.textContent = 'DEBUG ON';
+          console.log("[DEBUG] Mode enabled");
+        } else {
+          overlay.classList.remove('active');
+          button.classList.remove('active');
+          text.textContent = 'DEBUG OFF';
+          console.log("[DEBUG] Mode disabled");
+        }
+      }
+      
+      // Keyboard shortcut: Ctrl+D or Cmd+D
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'd') {
+          e.preventDefault();
+          toggleDebugMode();
+        }
+      });
+    </script>
+    
     <script type="module" src="js/app.js"></script>
   </body>
 </html>

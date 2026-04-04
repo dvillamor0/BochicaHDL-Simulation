@@ -1,4 +1,4 @@
-use tauri::{State};
+use tauri::State;
 use serde_json::json;
 use cochavira_core::api::{CochaviraEngine, EngineRequest, EngineResponse};
 use std::sync::Mutex;
@@ -8,7 +8,10 @@ pub struct AppState {
 }
 
 pub fn sv_analyze_impl(source: String, state: State<AppState>) -> Result<String, String> {
-    let mut engine = state.engine.lock().unwrap();
+    let mut engine = state
+        .engine
+        .lock()
+        .map_err(|e| format!("Engine state corrupted (mutex poisoned): {}", e))?;
 
     match engine.request(EngineRequest::AnalyzeSv(source)) {
         EngineResponse::Semantic(res) => {

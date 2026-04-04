@@ -12,7 +12,7 @@ body {
 .wm {
   flex: 1;
   display: grid;
-  grid-template-columns: 220px 1fr 420px;
+  grid-template-columns: 220px 1fr 420px 280px;
   grid-template-rows: 1fr 180px;
   gap: 12px;
   padding: 12px;
@@ -56,8 +56,16 @@ body {
 
 /* Terminal */
 .terminal {
-  grid-column: 2 / span 2;
+  grid-column: 2 / span 3;
   min-height: 120px;
+}
+
+/* FDTD Panel */
+.fdtd-panel {
+  grid-row: 1 / span 2;
+  min-width: 240px;
+  max-width: 320px;
+  overflow-y: auto;
 }
 
 /* =========================================================
