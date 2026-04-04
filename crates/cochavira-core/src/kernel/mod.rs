@@ -22,16 +22,16 @@ impl Kernel {
 
     pub fn new_cpu() -> Self {
         Self {
-            backend: Backend::Cpu,
+            backend: Backend::Cpu(crate::backend::cpu::CpuBackend::new()),
         }
     }
 
     pub fn step(&mut self, sim: &mut Simulation) {
         match &mut self.backend {
             Backend::Gpu(b) => b.solve(sim),
-            Backend::Cpu => {
+            Backend::Cpu(b) => {
                 if let Some(ref mut grid) = sim.grid {
-                    fdtd_cpu::step_fdtd_cpu(grid);
+                    b.solve(grid);
                 }
             }
         }
@@ -40,7 +40,7 @@ impl Kernel {
     pub fn device_name(&self) -> &str {
         match &self.backend {
             Backend::Gpu(b) => b.device_name(),
-            Backend::Cpu => "CPU (fallback)",
+            Backend::Cpu(_) => "CPU (fallback)",
         }
     }
 }

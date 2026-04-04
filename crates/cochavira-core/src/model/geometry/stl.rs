@@ -58,12 +58,12 @@ impl Triangle {
 
 /// Axis-Aligned Bounding Box
 #[derive(Debug, Clone, Copy)]
-pub struct AABB {
+pub struct Aabb {
     pub min: [f32; 3],
     pub max: [f32; 3],
 }
 
-impl AABB {
+impl Aabb {
     pub fn new(min: [f32; 3], max: [f32; 3]) -> Self {
         Self { min, max }
     }
@@ -87,8 +87,8 @@ impl AABB {
     }
 
     /// Merge two AABBs
-    pub fn merge(&self, other: &AABB) -> AABB {
-        AABB {
+    pub fn merge(&self, other: &Aabb) -> Aabb {
+        Aabb {
             min: [
                 self.min[0].min(other.min[0]),
                 self.min[1].min(other.min[1]),
@@ -106,7 +106,7 @@ impl AABB {
 /// BVH node for accelerating ray-triangle intersection
 #[derive(Debug, Clone)]
 pub struct BVHNode {
-    pub bbox: AABB,
+    pub bbox: Aabb,
     pub left: Option<Box<BVHNode>>,
     pub right: Option<Box<BVHNode>>,
     pub triangles: Vec<usize>, // Indices into triangle array
@@ -288,7 +288,7 @@ impl STLMesh {
     }
 
     /// Ray-AABB intersection test
-    fn ray_aabb_intersect(&self, origin: [f32; 3], direction: [f32; 3], aabb: &AABB) -> bool {
+    fn ray_aabb_intersect(&self, origin: [f32; 3], direction: [f32; 3], aabb: &Aabb) -> bool {
         let mut t_min = f32::NEG_INFINITY;
         let mut t_max = f32::INFINITY;
 
@@ -354,7 +354,7 @@ impl STLMesh {
         ];
 
         let u = f * (s[0] * h[0] + s[1] * h[1] + s[2] * h[2]);
-        if u < 0.0 || u > 1.0 {
+        if !(0.0..=1.0).contains(&u) {
             return false;
         }
 
@@ -365,7 +365,7 @@ impl STLMesh {
         ];
 
         let v = f * (direction[0] * q[0] + direction[1] * q[1] + direction[2] * q[2]);
-        if v < 0.0 || u + v > 1.0 {
+        if !(0.0..=1.0).contains(&v) || u + v > 1.0 {
             return false;
         }
 
@@ -375,7 +375,7 @@ impl STLMesh {
     }
 
     /// Get bounding box of entire mesh
-    pub fn bbox(&self) -> AABB {
+    pub fn bbox(&self) -> Aabb {
         self.bvh.bbox
     }
 }
@@ -389,7 +389,7 @@ fn build_bvh(triangles: &[Triangle], indices: &[usize]) -> BVHNode {
     }
 
     // Calculate bounding box
-    let mut bbox = AABB {
+    let mut bbox = Aabb {
         min: [f32::INFINITY; 3],
         max: [f32::NEG_INFINITY; 3],
     };
@@ -425,7 +425,7 @@ fn build_bvh(triangles: &[Triangle], indices: &[usize]) -> BVHNode {
     let axis = extent
         .iter()
         .enumerate()
-        .max_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap())
+        .max_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))
         .map(|(i, _)| i)
         .unwrap_or(0);
 
@@ -434,7 +434,7 @@ fn build_bvh(triangles: &[Triangle], indices: &[usize]) -> BVHNode {
     sorted_indices.sort_by(|&a, &b| {
         let ca = triangles[a].centroid()[axis];
         let cb = triangles[b].centroid()[axis];
-        ca.partial_cmp(&cb).unwrap()
+        ca.partial_cmp(&cb).unwrap_or(std::cmp::Ordering::Equal)
     });
 
     // Split in half
@@ -568,7 +568,7 @@ mod tests {
 
     #[test]
     fn test_aabb_contains_point() {
-        let aabb = AABB::new([0.0, 0.0, 0.0], [1.0, 1.0, 1.0]);
+        let aabb = Aabb::new([0.0, 0.0, 0.0], [1.0, 1.0, 1.0]);
         assert!(aabb.contains_point([0.5, 0.5, 0.5]));
         assert!(!aabb.contains_point([2.0, 0.5, 0.5]));
     }

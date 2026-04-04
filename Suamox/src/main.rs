@@ -4,7 +4,110 @@ use suamox_lib::{AppState, sv_analyze_impl};
 use std::sync::Mutex;
 use cochavira_core::api::CochaviraEngine;
 
+/// Find XAUTHORITY file by scanning common locations
+fn find_xauthority() -> Option<std::path::PathBuf> {
+    // Method 1: Scan /run/user/$UID/ for xauth_* files
+    if let Ok(uid) = std::env::var("UID") {
+        let xauth_dir = format!("/run/user/{}/", uid);
+        if let Ok(entries) = std::fs::read_dir(&xauth_dir) {
+            for entry in entries.flatten() {
+                let name = entry.file_name();
+                let name_str = name.to_string_lossy();
+                if name_str.starts_with("xauth_") {
+                    return Some(entry.path());
+                }
+            }
+        }
+    }
+
+    // Method 2: Try hardcoded path for dvill's system
+    let hardcoded = std::path::PathBuf::from("/run/user/1000/xauth_yJnEAb");
+    if hardcoded.exists() {
+        return Some(hardcoded);
+    }
+
+    // Method 3: Try generic patterns via read_dir
+    if let Ok(entries) = std::fs::read_dir("/run/user/1000/") {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let name_str = name.to_string_lossy();
+            if name_str.starts_with("xauth_") {
+                return Some(entry.path());
+            }
+        }
+    }
+
+    // Method 4: Common fallback locations
+    for path in &["/home/dvill/.Xauthority", "/root/.Xauthority"] {
+        let p = std::path::PathBuf::from(path);
+        if p.exists() {
+            return Some(p);
+        }
+    }
+
+    None
+}
+
+/// Auto-detect and set GTK backend for Wayland/X11 compatibility
+fn init_gtk_backend() {
+    // Check if we're on Wayland
+    let is_wayland = std::env::var("WAYLAND_DISPLAY").is_ok()
+        || std::env::var("XDG_SESSION_TYPE")
+            .map(|v| v == "wayland")
+            .unwrap_or(false);
+
+    if is_wayland {
+        // Try Wayland first, fallback to X11
+        unsafe {
+            std::env::set_var("GDK_BACKEND", "wayland,x11");
+            std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        }
+        eprintln!("[GTK] Detected Wayland session, using wayland,x11 backend");
+    } else {
+        // X11 session - ensure DISPLAY is set
+        if std::env::var("DISPLAY").is_err() {
+            if std::path::Path::new("/tmp/.X11-unix/X1").exists() {
+                unsafe { std::env::set_var("DISPLAY", ":1") };
+            } else if std::path::Path::new("/tmp/.X11-unix/X0").exists() {
+                unsafe { std::env::set_var("DISPLAY", ":0") };
+            }
+        }
+
+        // Auto-detect XAUTHORITY
+        if std::env::var("XAUTHORITY").is_err() {
+            if let Some(xauth_path) = find_xauthority() {
+                unsafe { std::env::set_var("XAUTHORITY", &xauth_path) };
+                eprintln!("[GTK] Found XAUTHORITY: {:?}", xauth_path);
+            } else {
+                eprintln!("[GTK WARNING] Could not find XAUTHORITY file");
+            }
+        }
+
+        unsafe {
+            std::env::set_var("GDK_BACKEND", "x11");
+            std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        }
+        eprintln!("[GTK] Detected X11 session");
+    }
+
+    eprintln!(
+        "[GTK] GDK_BACKEND={}",
+        std::env::var("GDK_BACKEND").unwrap_or_default()
+    );
+    if let Ok(display) = std::env::var("DISPLAY") {
+        eprintln!("[GTK] DISPLAY={}", display);
+    }
+    if let Ok(xauth) = std::env::var("XAUTHORITY") {
+        eprintln!("[GTK] XAUTHORITY={}", xauth);
+    }
+}
+
 fn main() {
+    // Initialize GTK backend with auto-detection
+    init_gtk_backend();
+
     // Use automatic GPU/CPU fallback instead of crashing
     let engine = CochaviraEngine::new();
 
@@ -27,7 +130,6 @@ fn main() {
         .menu(|app| menu::build_menu(app))
         .on_menu_event(|app, event| {
             let id = event.id().0.clone();
-            // Use unwrap_or_default() to avoid panic on menu event emission
             let _ = app.emit("menu-event", id);
         })
         .run(tauri::generate_context!())
