@@ -16,6 +16,9 @@ console.log("[BOOT] imported editor controller");
 import { initFilesPanel } from "../ui/files.js";
 console.log("[BOOT] imported files panel");
 
+import { initFDTDController } from "../ui/fdtd/fdtd-controller.js";
+console.log("[BOOT] imported FDTD controller");
+
 export async function boot() {
   console.log("[BOOT] Starting Suamox frontend");
 
@@ -34,6 +37,9 @@ export async function boot() {
 
   console.log("[BOOT] Starting files panel...");
   initFilesPanel();
+
+  console.log("[BOOT] Initializing FDTD controller...");
+  initFDTDController();
 
   console.log("[BOOT] ✅ Ready!");
   console.log("[BOOT] UI rendering complete");

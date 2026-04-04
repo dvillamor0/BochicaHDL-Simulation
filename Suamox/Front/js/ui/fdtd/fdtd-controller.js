@@ -2,6 +2,7 @@
 
 import * as Cmd from "../tauri/commands.js";
 import * as State from "../../core/state.js";
+import { initVisualization } from "../visualization/tree.js";
 
 // Default simulation parameters
 const DEFAULT_GRID_SIZE = 50; // Default grid dimension (nx, ny, nz)
@@ -10,6 +11,12 @@ const DEFAULT_PROBE_POSITION = 25; // Default probe X/Y position
 
 export function initFDTDController() {
   console.log("[FDTD] Initializing controller");
+
+  // Initialize 3D visualization
+  const canvasInitialized = initVisualization();
+  if (!canvasInitialized) {
+    console.warn("[FDTD] Visualization failed to initialize");
+  }
 
   // DOM should be ready since loadUI() completed in boot
   bindControls();
