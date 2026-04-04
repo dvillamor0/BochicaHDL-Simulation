@@ -14,9 +14,41 @@
       href="https://cdn.jsdelivr.net/npm/@mdi/font/css/materialdesignicons.min.css"
     />
 
-    <!-- THREE.js for 3D visualization -->
-    <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
-    <script src="https://unpkg.com/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- THREE.js Import Map (r149 - known working) -->
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.149.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.149.0/examples/jsm/"
+      }
+    }
+    </script>
+    
+    <!-- Console forwarder (inline, before modules) -->
+    <script>
+      (function() {
+        var orig = {
+          log: console.log.bind(console),
+          error: console.error.bind(console),
+          warn: console.warn.bind(console),
+        };
+        function forward(level, args) {
+          var msg = Array.from(args).map(function(a) {
+            return typeof a === 'object' ? JSON.stringify(a) : String(a);
+          }).join(' ');
+          orig[level]('[JS ' + level.toUpperCase() + ']', msg);
+          if (typeof window.__TAURI__ !== 'undefined' && window.__TAURI__.core) {
+            try {
+              window.__TAURI__.core.invoke('log_to_stdout', { level: level, message: msg }).catch(function() {});
+            } catch(e) {}
+          }
+        }
+        console.log = function() { forward('log', arguments); };
+        console.error = function() { forward('error', arguments); };
+        console.warn = function() { forward('warn', arguments); };
+        orig.log('[FORWARDER] Ready');
+      })();
+    </script>
     
     <!-- DEBUG MODE TOGGLE STYLES -->
     <style>
