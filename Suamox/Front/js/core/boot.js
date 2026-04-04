@@ -25,7 +25,7 @@ export async function boot() {
   initFilesPanel();
 
   log("[BOOT] [6/6] FDTD");
-  initFDTDController();
+  await initFDTDController();
 
   log("[BOOT] ✅ BOOT COMPLETE");
 }
