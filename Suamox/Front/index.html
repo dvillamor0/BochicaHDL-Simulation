@@ -24,32 +24,6 @@
     }
     </script>
     
-    <!-- Console forwarder (inline, before modules) -->
-    <script>
-      (function() {
-        var orig = {
-          log: console.log.bind(console),
-          error: console.error.bind(console),
-          warn: console.warn.bind(console),
-        };
-        function forward(level, args) {
-          var msg = Array.from(args).map(function(a) {
-            return typeof a === 'object' ? JSON.stringify(a) : String(a);
-          }).join(' ');
-          orig[level]('[JS ' + level.toUpperCase() + ']', msg);
-          if (typeof window.__TAURI__ !== 'undefined' && window.__TAURI__.core) {
-            try {
-              window.__TAURI__.core.invoke('log_to_stdout', { level: level, message: msg }).catch(function() {});
-            } catch(e) {}
-          }
-        }
-        console.log = function() { forward('log', arguments); };
-        console.error = function() { forward('error', arguments); };
-        console.warn = function() { forward('warn', arguments); };
-        orig.log('[FORWARDER] Ready');
-      })();
-    </script>
-    
     <!-- DEBUG MODE TOGGLE STYLES -->
     <style>
       /* Debug overlay - hidden by default */
