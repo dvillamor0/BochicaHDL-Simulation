@@ -5,7 +5,9 @@
   "identifier": "com.suamox.app",
 
   "build": {
-    "frontendDist": "./Front"
+    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "npm run start ",
+    "devUrl": "http://localhost:4200"
   },
 
   "app": {

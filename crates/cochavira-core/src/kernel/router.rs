@@ -71,9 +71,8 @@ impl KernelRouter {
                 let results = extract_results(sim);
                 EngineResponse::SimulationResults(results)
             }
-            EngineRequest::LoadFDTDGModel(_path) => {
-                // TODO: Implement model loading and geometry initialization
-                EngineResponse::NotSupported
+            EngineRequest::LoadFDTDGModel(path) => {
+                load_fdtdg_model(sim, &path)
             }
             EngineRequest::AddProbe { name, position } => {
                 use crate::model::physics::Probe;
@@ -106,6 +105,77 @@ impl KernelRouter {
             }
         }
     }
+}
+
+/// Carga un modelo .fdtg, resuelve su geometría (STL importado, primitiva,
+/// o generada por regla -- ver GeometrySource::resolve_mesh) y la estampa
+/// en el grid de simulación ya inicializado. Cierra el TODO que dejaba
+/// LoadFDTDGModel sin implementar: hasta ahora `ComponentInstance.geometry`
+/// existía en el tipo pero nada lo llenaba ni lo aplicaba al grid real.
+fn load_fdtdg_model(sim: &mut Simulation, path: &str) -> EngineResponse {
+    use crate::model::simulation::ComponentInstance;
+
+    let Some(grid) = sim.grid.as_ref() else {
+        return EngineResponse::Error(
+            "no se puede cargar un modelo antes de inicializar el grid FDTD (llama InitFDTDGrid primero)".to_string(),
+        );
+    };
+    let cell_size = grid.cell_size;
+    let dims = grid.dims;
+
+    let model = match crate::model::physics::FDTDGModel::from_json(std::path::Path::new(path)) {
+        Ok(m) => m,
+        Err(e) => return EngineResponse::Error(format!("no se pudo cargar el modelo '{path}': {e}")),
+    };
+
+    let mesh = match model.geometry.source.resolve_mesh() {
+        Ok(m) => m,
+        Err(e) => return EngineResponse::Error(format!("no se pudo resolver la geometría de '{path}': {e}")),
+    };
+
+    let Some(material) = model.get_material(&model.geometry.material) else {
+        return EngineResponse::Error(format!(
+            "el modelo '{path}' referencia el material '{}' pero no está definido en su lista de materiales",
+            model.geometry.material
+        ));
+    };
+
+    let bbox = mesh.bbox();
+    let voxel_dims = (
+        (((bbox.max[0] - bbox.min[0]) / cell_size.0).ceil() as usize).max(1),
+        (((bbox.max[1] - bbox.min[1]) / cell_size.1).ceil() as usize).max(1),
+        (((bbox.max[2] - bbox.min[2]) / cell_size.2).ceil() as usize).max(1),
+    );
+    let voxels = crate::model::geometry::voxelize_mesh(&mesh, voxel_dims, cell_size, bbox.min);
+
+    // Sin una etapa de layout automático todavía (pendiente, ver plan de
+    // arquitectura), un modelo cargado individualmente se centra en el
+    // grid -- suficiente para inspeccionar/simular un componente aislado
+    // como se prueba en los tests; el posicionamiento explícito por
+    // instancia llega con el pipeline de elaboración multi-componente.
+    let offset = (
+        dims.0.saturating_sub(voxel_dims.0) / 2,
+        dims.1.saturating_sub(voxel_dims.1) / 2,
+        dims.2.saturating_sub(voxel_dims.2) / 2,
+    );
+
+    let stamped = sim.grid.as_mut().unwrap().stamp_component_at(&voxels, material, offset);
+    if stamped == 0 {
+        return EngineResponse::Error(format!(
+            "el modelo '{path}' no cabe en el grid actual ({}x{}x{} celdas necesarias vs {}x{}x{} disponibles)",
+            voxel_dims.0, voxel_dims.1, voxel_dims.2, dims.0, dims.1, dims.2
+        ));
+    }
+
+    sim.add_component(ComponentInstance {
+        component_type: model.name.clone(),
+        instance_name: model.name.clone(),
+        position: offset,
+        geometry: Some(voxels),
+        ports: model.ports.clone(),
+    });
+
+    EngineResponse::Ok
 }
 
 /// Record probe measurements at current timestep (kernel responsibility)

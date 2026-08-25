@@ -1,0 +1,41 @@
+<section class="circuit-viewer">
+  <h2>Sumador de 4 bits — a + b + cin</h2>
+
+  <div class="inputs">
+    <label>a (0-15) <input type="number" min="0" max="15" [ngModel]="a()" (ngModelChange)="setA($event)" /></label>
+    <label>b (0-15) <input type="number" min="0" max="15" [ngModel]="b()" (ngModelChange)="setB($event)" /></label>
+    <label><input type="checkbox" [ngModel]="cin()" (ngModelChange)="cin.set($event)" /> cin</label>
+  </div>
+
+  <div class="result">
+    <strong>{{ a() }} + {{ b() }} + {{ cin() ? 1 : 0 }} = {{ result().sum }}</strong>
+    @if (result().cout) { <span class="overflow">(desbordamiento, cout=1)</span> }
+  </div>
+
+  <fieldset class="waveform">
+    <legend>Forma de onda digital — sum[3:0] y cout</legend>
+    <div class="wave-row" *ngFor="let bit of sumBits(); let i = index">
+      <span class="wave-label">sum[{{ i }}]</span>
+      <span class="wave-bit" [class.high]="bit">{{ bit ? '1' : '0' }}</span>
+    </div>
+    <div class="wave-row">
+      <span class="wave-label">cout</span>
+      <span class="wave-bit" [class.high]="result().cout">{{ result().cout ? '1' : '0' }}</span>
+    </div>
+  </fieldset>
+
+  <fieldset class="schematic">
+    <legend>Esquemático — 4 full adders, 20 compuertas (misma topología que examples/full_adder_4bit.v)</legend>
+    @for (group of fullAdderGroups(); track group.label) {
+      <div class="fa-block">
+        <div class="fa-title">{{ group.label }}</div>
+        @for (gate of group.gates; track gate.id) {
+          <div class="gate">
+            <span class="gate-op">{{ gate.op }}</span>
+            <span class="gate-io">{{ gate.inputs.join(', ') }} → {{ gate.output }}</span>
+          </div>
+        }
+      </div>
+    }
+  </fieldset>
+</section>

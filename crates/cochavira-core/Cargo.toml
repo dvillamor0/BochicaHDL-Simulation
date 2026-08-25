@@ -6,12 +6,19 @@ edition = "2024"
 [dependencies]
 wgpu = { version = "29" }
 pollster = { version = "0.4" }
-sv-parser = "0.13.4"
 tempfile = "3"
-tree-sitter = "0.26.3"
-tree-sitter-systemverilog = "0.3.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+ts-rs = "10"
+rand = "0.8"
+rand_pcg = "0.3"
+bytemuck = { version = "1", features = ["derive"] }
+
+# sv-parser / tree-sitter-systemverilog RETIRADOS (plan v2, sección 1):
+# se reemplazan por el adaptador Verible (sidecar), que pasa a ser la
+# única fuente de verdad para parsing HDL. Mantener ambos parsers vivos
+# en el mismo repo es la duplicación que causaba la confusión de "cuál es
+# la fuente de verdad" señalada en la auditoría original.
 
 [features]
 default = []

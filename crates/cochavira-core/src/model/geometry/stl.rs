@@ -127,6 +127,20 @@ pub struct STLMesh {
 }
 
 impl STLMesh {
+    /// Construye un STLMesh directamente desde triangulos ya generados
+    /// (generadores procedurales: anillos, guias por camino, etc.), sin
+    /// pasar por archivo. Reutiliza el mismo `build_bvh` que los
+    /// constructores desde archivo, asi que `point_inside`/`voxelize_mesh`
+    /// funcionan identico sin importar si el mesh vino de un .stl o de
+    /// una regla parametrica -- ver model::geometry::generators.
+    pub fn from_triangles(triangles: Vec<Triangle>, name: &str) -> Result<Self, String> {
+        if triangles.is_empty() {
+            return Err(format!("el generador '{name}' produjo un mesh vacio"));
+        }
+        let bvh = build_bvh(&triangles, (0..triangles.len()).collect::<Vec<_>>().as_slice());
+        Ok(Self { triangles, bvh, name: name.to_string() })
+    }
+
     /// Load STL from file (binary or ASCII)
     pub fn from_file(path: &Path, name: &str) -> Result<Self, String> {
         let content = std::fs::read(path).map_err(|e| format!("Failed to read file: {}", e))?;
@@ -246,9 +260,13 @@ impl STLMesh {
 
     /// Check if a point is inside the mesh using ray casting
     pub fn point_inside(&self, point: [f32; 3]) -> bool {
-        // Cast ray in +X direction and count intersections
+        // Cast ray in +X direction (ligeramente inclinada) and count intersections
         let ray_origin = point;
-        let ray_direction = [1.0, 0.0, 0.0];
+        // Direccion ligeramente inclinada (no exactamente +X) para evitar
+        // el caso degenerado en que el rayo pase justo por una arista
+        // compartida entre dos triangulos -- frecuente en mallas con
+        // simetrias o caras alineadas a los ejes (cajas, cilindros).
+        let ray_direction = [1.0, 1e-4, 1e-4];
 
         let intersections = self.ray_triangle_intersections(ray_origin, ray_direction);
 
@@ -321,8 +339,6 @@ impl STLMesh {
 
     /// Ray-triangle intersection using Möller–Trumbore algorithm
     fn ray_triangle_intersect(&self, origin: [f32; 3], direction: [f32; 3], tri: &Triangle) -> bool {
-        const EPSILON: f32 = 1e-8;
-
         let edge1 = [
             tri.v1[0] - tri.v0[0],
             tri.v1[1] - tri.v0[1],
@@ -334,6 +350,26 @@ impl STLMesh {
             tri.v2[2] - tri.v0[2],
         ];
 
+        // BUG REAL ENCONTRADO Y CORREGIDO (2026-08, ronda de compuertas
+        // lógicas): `EPSILON: f32 = 1e-8` era una constante ABSOLUTA,
+        // calibrada implícitamente para geometría de escala ~1 (unidades
+        // "en bruto"). `a = dot(edge1, cross(direction, edge2))` tiene
+        // magnitud del orden de (longitud)² -- a escala real en metros SI
+        // (la que usan los .fdtg del repo, ej. 10e-6), `a` cae en el
+        // orden de 1e-15 a 1e-18, SIEMPRE por debajo de 1e-8: cada
+        // intersección se rechazaba como "rayo paralelo", y `point_inside`
+        // no clasificaba NADA como interior para geometría a escala física
+        // real. Se encontró al voxelizar la primera compuerta con
+        // dimensiones en metros. Fix: epsilon relativo a la escala real
+        // del propio triángulo, no una constante absoluta. (Nota: un
+        // primer intento de fix usaba `.max(f32::EPSILON)` como piso de
+        // seguridad -- ese piso, ~1.19e-7, seguía dominando y anulando el
+        // epsilon relativo a escala de micras/nanómetros; el piso correcto
+        // es mucho más pequeño, ver abajo.)
+        let edge_scale = (edge1[0]*edge1[0]+edge1[1]*edge1[1]+edge1[2]*edge1[2])
+            .max(edge2[0]*edge2[0]+edge2[1]*edge2[1]+edge2[2]*edge2[2]);
+        let epsilon = (edge_scale * 1e-6).max(1e-30);
+
         let h = [
             direction[1] * edge2[2] - direction[2] * edge2[1],
             direction[2] * edge2[0] - direction[0] * edge2[2],
@@ -342,7 +378,7 @@ impl STLMesh {
 
         let a = edge1[0] * h[0] + edge1[1] * h[1] + edge1[2] * h[2];
 
-        if a.abs() < EPSILON {
+        if a.abs() < epsilon {
             return false; // Ray is parallel to triangle
         }
 
@@ -358,10 +394,20 @@ impl STLMesh {
             return false;
         }
 
+        // BUG REAL ENCONTRADO Y CORREGIDO (ago-2026): la formula de
+        // Moller-Trumbore exige q = cross(s, edge1), no cross(s, edge2).
+        // Con la formula original (edge2), se verifico resolviendo a mano
+        // el sistema P = v0 + u*edge1 + v*edge2 para un punto interior
+        // conocido: el codigo devolvia v con signo y magnitud incorrectos,
+        // lo que hacia que `point_inside` fallara para practicamente
+        // cualquier punto no trivial -- confirmado con un test de
+        // convergencia de volumen (caja/cilindro/esfera voxelizados
+        // contra su volumen analitico, ver tests). Con este fix, coincide
+        // exactamente con la solucion analitica del sistema.
         let q = [
-            s[1] * edge2[2] - s[2] * edge2[1],
-            s[2] * edge2[0] - s[0] * edge2[2],
-            s[0] * edge2[1] - s[1] * edge2[0],
+            s[1] * edge1[2] - s[2] * edge1[1],
+            s[2] * edge1[0] - s[0] * edge1[2],
+            s[0] * edge1[1] - s[1] * edge1[0],
         ];
 
         let v = f * (direction[0] * q[0] + direction[1] * q[1] + direction[2] * q[2]);
@@ -371,7 +417,7 @@ impl STLMesh {
 
         let t = f * (edge2[0] * q[0] + edge2[1] * q[1] + edge2[2] * q[2]);
 
-        t > EPSILON
+        t > epsilon
     }
 
     /// Get bounding box of entire mesh
@@ -590,5 +636,35 @@ mod tests {
 
         let grid_coords = grid.world_to_grid(0.5e-9, 0.5e-9, 0.5e-9);
         assert_eq!(grid_coords, Some((0, 0, 0)));
+    }
+
+    /// Test de regresión del bug real de Moller-Trumbore (q=cross(s,edge2)
+    /// en vez de cross(s,edge1)): con el bug, una caja perfectamente
+    /// definida no clasificaba NINGÚN punto interior como interior.
+    /// Este test falla inmediatamente si alguien reintroduce ese bug.
+    #[test]
+    fn test_point_inside_caja_simple() {
+        let hx = 5.0f32;
+        let hy = 2.0f32;
+        let hz = 1.0f32;
+        let p = [
+            [-hx, -hy, -hz], [hx, -hy, -hz], [hx, hy, -hz], [-hx, hy, -hz],
+            [-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz],
+        ];
+        let quads: [[usize; 4]; 6] = [
+            [0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1],
+            [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0],
+        ];
+        let mut triangles = Vec::new();
+        for q in quads {
+            triangles.push(Triangle { v0: p[q[0]], v1: p[q[1]], v2: p[q[2]], normal: [0.0; 3] });
+            triangles.push(Triangle { v0: p[q[0]], v1: p[q[2]], v2: p[q[3]], normal: [0.0; 3] });
+        }
+        let mesh = STLMesh::from_triangles(triangles, "test_box").unwrap();
+
+        assert!(mesh.point_inside([0.0, 0.5, 0.3]), "un punto claramente interior debe detectarse como interior");
+        assert!(mesh.point_inside([0.0, -0.7, -0.2]), "otro punto interior no simétrico debe detectarse");
+        assert!(!mesh.point_inside([100.0, 100.0, 100.0]), "un punto lejano debe ser exterior");
+        assert!(!mesh.point_inside([hx + 1.0, 0.0, 0.0]), "justo fuera de la caja debe ser exterior");
     }
 }

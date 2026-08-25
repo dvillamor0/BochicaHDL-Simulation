@@ -1,18 +1,21 @@
-use sv_parser::SyntaxTree;
+use serde_json::Value;
 
-/// Internal wrapper over sv-parser AST
+/// Internal wrapper over the AST JSON exportado por
+/// `verible-verilog-syntax --export_json --printtree`.
 ///
-/// This type never leaves the HDL layer.
+/// Reemplaza al wrapper de `sv_parser::SyntaxTree` (retirado, ver
+/// Cargo.toml) — Verible pasa a ser la única fuente de verdad para
+/// parsing HDL (plan v2, sección 1). Este tipo nunca sale de la capa HDL.
 pub(crate) struct SvAst {
-    syntax: SyntaxTree,
+    json: Value,
 }
 
 impl SvAst {
-    pub(crate) fn new(syntax: SyntaxTree) -> Self {
-        Self { syntax }
+    pub(crate) fn new(json: Value) -> Self {
+        Self { json }
     }
 
-    pub(crate) fn syntax(&self) -> &SyntaxTree {
-        &self.syntax
+    pub(crate) fn json(&self) -> &Value {
+        &self.json
     }
 }

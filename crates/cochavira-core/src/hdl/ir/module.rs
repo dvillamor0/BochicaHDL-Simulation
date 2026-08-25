@@ -1,7 +1,7 @@
 use super::{IrNet, IrNode};
 
 /// HDL module in canonical IR form
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct IrModule {
     name: String,
     nodes: Vec<IrNode>,
@@ -24,4 +24,8 @@ impl IrModule {
     pub(crate) fn add_net(&mut self, net: IrNet) {
         self.nets.push(net);
     }
+
+    pub(crate) fn name(&self) -> &str { &self.name }
+    pub(crate) fn nodes(&self) -> &[IrNode] { &self.nodes }
+    pub(crate) fn nets(&self) -> &[IrNet] { &self.nets }
 }

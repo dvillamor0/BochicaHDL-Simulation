@@ -1,0 +1,68 @@
+<section class="mfg-panel">
+  <h2>Manufactura</h2>
+
+  <label>
+    Proceso
+    <select [ngModel]="selectedProcess()" (ngModelChange)="selectedProcess.set($event)">
+      @for (p of processes; track p) {
+        <option [value]="p">{{ p }}</option>
+      }
+    </select>
+  </label>
+
+  <fieldset>
+    <legend>Geometría ideal (µm)</legend>
+    <label>X <input type="number" step="0.01" [ngModel]="ideal().xSpanUm"
+      (ngModelChange)="updateSpan('xSpanUm', $event)" /></label>
+    <label>Y <input type="number" step="0.01" [ngModel]="ideal().ySpanUm"
+      (ngModelChange)="updateSpan('ySpanUm', $event)" /></label>
+    <label>Z <input type="number" step="0.01" [ngModel]="ideal().zSpanUm"
+      (ngModelChange)="updateSpan('zSpanUm', $event)" /></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Geometría fabricable (ajustada al proceso)</legend>
+    <p>
+      X: {{ report().adjusted.xSpanUm }} µm
+      @if (report().clampedX) { <span class="clamp-tag">recortado</span> }
+    </p>
+    <p>
+      Y: {{ report().adjusted.ySpanUm }} µm
+      @if (report().clampedY) { <span class="clamp-tag">recortado</span> }
+    </p>
+    <p>
+      Z: {{ report().adjusted.zSpanUm }} µm
+      @if (report().clampedZ) { <span class="clamp-tag">recortado</span> }
+    </p>
+    @for (w of report().warnings; track w) {
+      <p class="warning">⚠ {{ w }}</p>
+    }
+  </fieldset>
+
+  <fieldset>
+    <legend>Apilado de materiales</legend>
+    <label>Núcleo
+      <select [ngModel]="coreMaterialKey()" (ngModelChange)="coreMaterialKey.set($event)">
+        <option value="Si">Si (n≈3.48 @1550nm)</option>
+        <option value="SiO2">SiO2 (n≈1.45 @1550nm)</option>
+      </select>
+    </label>
+    <label>Sustrato
+      <select [ngModel]="substrateMaterialKey()" (ngModelChange)="substrateMaterialKey.set($event)">
+        <option value="Si">Si</option>
+        <option value="SiO2">SiO2</option>
+      </select>
+    </label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Defectos</legend>
+    <button type="button" (click)="addVoidDefect()">+ Vacío puntual</button>
+    <button type="button" (click)="addSidewallRoughness()">+ Rugosidad de pared</button>
+    <ul>
+      @for (desc of defectDescriptions(); track $index) {
+        <li>{{ desc }} <button type="button" (click)="removeDefect($index)">×</button></li>
+      }
+    </ul>
+  </fieldset>
+</section>

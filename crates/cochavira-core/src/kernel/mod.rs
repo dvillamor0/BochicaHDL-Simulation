@@ -6,6 +6,9 @@ pub(crate) mod syscall;
 pub(crate) mod scheduler;
 pub(crate) mod topology;
 pub(crate) mod fdtd_cpu;
+pub mod stimulus;
+#[cfg(test)]
+pub(crate) mod gpu_tiling_emulation;
 
 
 pub(crate) struct Kernel {
